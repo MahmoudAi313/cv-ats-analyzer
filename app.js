@@ -6,13 +6,19 @@
   const WHATSAPP_LOCAL = '01282972300';
   const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB
 
-  // Configure PDF.js worker if loaded
+  // اختياري: لتفعيل إحصائيات حقيقية لعدد الزوار والفحوصات مجاناً (بدون إرسال أي نص من الـ CV)
+  // 1) GoatCounter مجاني: سجّل على goatcounter.com وحط رابط count بتاعك هنا
+  // 2) Google Analytics 4: حط Measurement ID بتاعك زي 'G-XXXXXXXXXX'
+  const ANALYTICS_CONFIG = {
+    goatCounterUrl: '',
+    gaMeasurementId: '',
+  };
+
   if (window.pdfjsLib) {
     window.pdfjsLib.GlobalWorkerOptions.workerSrc =
       'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
   }
 
-  // DOM helpers
   const $ = (id) => document.getElementById(id);
 
   const state = {
@@ -22,7 +28,27 @@
     activeFilter: 'all',
   };
 
-  // Sample CVs for instant interactive testing
+  // Anonymous analytics tracker (NEVER sends CV text, names, or contact info)
+  function trackEvent(eventName, title) {
+    try {
+      if (ANALYTICS_CONFIG.goatCounterUrl) {
+        const params = new URLSearchParams({
+          p: `/event/${eventName}`,
+          t: title || eventName,
+          rnd: String(Math.random()),
+        });
+        const img = new Image();
+        img.src = `${ANALYTICS_CONFIG.goatCounterUrl}?${params.toString()}`;
+      }
+      if (typeof window.gtag === 'function' && ANALYTICS_CONFIG.gaMeasurementId) {
+        window.gtag('event', eventName);
+      }
+    } catch {
+      // Analytics must never interrupt UX
+    }
+  }
+
+  // Sample CVs
   const SAMPLES = {
     strong: {
       fileName: 'Omar-Khaled-Frontend-CV.pdf',
@@ -61,16 +87,16 @@ Arabic (Native), English (Fluent)`,
       fileName: 'cv (1) final.pdf',
       role: 'موظف مبيعات وخدمة عملاء',
       name: 'كريم علي',
-      jd: '',
+      jd: 'Sales Representative with experience in CRM, negotiation, lead generation, customer service, Excel, targets, closing deals, communication skills.',
       text: `Kareem
 cool_boy_99@hotmail.com
 
-i am a hard worker and fast learner team player looking for a good opportunity in any company.
+i am a hard worker and fast learner team player looking for a good opportunity in any company. I worked very hard in my previous job and I always try my best to help people.
 
 worked on selling products
 responsible for answering phone calls
 helped customers in the shop
-done some excel sheets
+done some the the excel sheets
 
 faculty of commerce`,
     },
@@ -107,7 +133,6 @@ linkedin.com/in/saramansour
 
   // Dictionaries
   const STOP_WORDS = new Set([
-    // English
     'the','and','for','with','that','this','from','your','will','have','has','are','was','were','been','being',
     'you','our','their','they','them','about','into','over','after','before','more','less','than','then','when',
     'where','what','which','who','how','why','can','could','should','would','may','might','must','also','such',
@@ -116,9 +141,8 @@ linkedin.com/in/saramansour
     'team','looking','seeking','required','requirements','preferred','plus','responsibilities','include','including',
     'knowledge','understanding','skills','skill','familiar','minimum','degree','bachelor','master','related','field',
     'based','per','day','week','month','high','new','well','make','made','very','just','like','need','needs','etc',
-    'not','but','its','out','off','via','within','across','under','above','while','since','until','only','very',
-    // Arabic
-    'في','من','إلى','على','عن','مع','هذا','هذه','ذلك','تلك','التي','الذي','الذين','اللتي','او','أو','ثم','كما',
+    'not','but','its','out','off','via','within','across','under','above','while','since','until','only',
+    'في','من','إلى','على','عن','مع','هذا','هذه','ذلك','تلك','التي','الذي','الذين','او','أو','ثم','كما',
     'لكن','بل','حتى','منذ','خلال','عند','لدى','لدي','لديه','لديها','أن','إن','كان','كانت','يكون','تكون','تم',
     'قد','لا','لم','لن','ما','هو','هي','هم','نحن','أنا','أنت','بشكل','جميع','كل','بعض','غير','بين','بعد','قبل',
     'حول','ضد','دون','وفق','وفقا','وفقاً','مثل','أي','أية','ذات','خبرة','سنوات','سنة','عام','عمل','وظيفة','مطلوب',
@@ -126,48 +150,49 @@ linkedin.com/in/saramansour
   ]);
 
   const ACTION_VERBS_EN = [
-    'achieved','administered','analyzed','architected','automated','built','collaborated','conducted','coordinated',
-    'created','decreased','delivered','designed','developed','directed','drove','engineered','enhanced','established',
-    'executed','expanded','generated','grew','implemented','improved','increased','initiated','integrated','launched',
-    'led','managed','mentored','negotiated','optimized','orchestrated','organized','oversaw','planned','prepared',
-    'produced','reduced','resolved','restructured','revamped','saved','scaled','spearheaded','streamlined','supervised',
-    'supported','trained','transformed','upgraded','validated',
+    'achieved','administered','analyzed','architected','automated','built','closed','collaborated','conducted',
+    'coordinated','created','decreased','delivered','designed','developed','directed','drove','engineered',
+    'enhanced','established','exceeded','executed','expanded','generated','grew','implemented','improved','increased',
+    'initiated','integrated','launched','led','managed','mentored','negotiated','optimized','orchestrated',
+    'organized','oversaw','planned','prepared','produced','reduced','resolved','restructured','revamped','saved',
+    'scaled','spearheaded','streamlined','supervised','supported','trained','transformed','upgraded','validated',
   ];
 
   const ACTION_VERBS_AR = [
     'أدرت','إدارة','طورت','تطوير','صممت','تصميم','نفذت','تنفيذ','حققت','تحقيق','زدت','زيادة','قللت','تقليل',
     'حسنت','تحسين','بنيت','بناء','حللت','تحليل','أطلقت','إطلاق','ساهمت','نظمت','تنظيم','دربت','تدريب',
     'أشرفت','إشراف','أنشأت','إنشاء','قدت','قيادة','خفضت','تخفيض','رفعت','رفع','ابتكرت','عالجت','تابعت',
-    'أعددت','إعداد','نسقت','تنسيق','خططت','تخطيط','راجعت','مراجعة','توليت','ساعدت','سلمت','شاركت','فحصت',
+    'أعددت','إعداد','نسقت','تنسيق','خططت','تخطيط','راجعت','مراجعة','توليت','ساعدت','سلمت','شاركت','فحصت','أنجزت',
   ];
 
   const WEAK_PHRASES = [
-    { re: /\bresponsible for\b/i, label: 'responsible for' },
-    { re: /\bworked on\b/i, label: 'worked on' },
-    { re: /\bhard\s*worker\b/i, label: 'hard worker' },
-    { re: /\bfast\s*learner\b/i, label: 'fast learner' },
-    { re: /\bteam\s*player\b/i, label: 'team player' },
-    { re: /\bdetail[\s-]*oriented\b/i, label: 'detail-oriented' },
-    { re: /\bgo[\s-]*getter\b/i, label: 'go-getter' },
-    { re: /\bself[\s-]*starter\b/i, label: 'self-starter' },
-    { re: /العمل تحت الضغط/, label: 'العمل تحت الضغط' },
-    { re: /باحث عن عمل/, label: 'باحث عن عمل' },
-    { re: /مسؤول عن/, label: 'مسؤول عن' },
-    { re: /شخص طموح/, label: 'شخص طموح' },
+    { re: /\bresponsible for\b/i, label: 'responsible for', fix: 'بدل "responsible for" ابدأ بفعل قوي + نتيجة: "Managed 30+ daily requests reducing wait time by 20%"' },
+    { re: /\bworked on\b/i, label: 'worked on', fix: 'بدل "worked on" وضّح دورك الفعلي: "Built / Developed / Coordinated..."' },
+    { re: /\bhard\s*worker\b/i, label: 'hard worker', fix: 'احذف الوصف العام وأثبت التزامك بإنجاز رقمي مثل تحقيق التارجت بنسبة 110%' },
+    { re: /\bfast\s*learner\b/i, label: 'fast learner', fix: 'بدل "fast learner" اذكر أداة أو مهارة تعلمتها وطبقتها في مشروع فعلي' },
+    { re: /\bteam\s*player\b/i, label: 'team player', fix: 'بدل "team player" اكتب مثال تعاون: "Collaborated with a 6-member team to deliver..."' },
+    { re: /\bdone some\b|\bdid some\b/i, label: 'done some', fix: 'عبارة ضعيفة جداً — استبدلها بـ "Prepared / Created / Maintained" مع عدد أو نتيجة' },
+    { re: /\bhelped\b/i, label: 'helped', fix: 'بدل "helped" استخدم فعل أدق مثل "Assisted / Supported / Resolved" مع النتيجة' },
+    { re: /العمل تحت الضغط/, label: 'العمل تحت الضغط', fix: 'عبارة مستهلكة — استبدلها بمثال حقيقي: "إدارة أكثر من 40 طلب يومياً بدقة 98%"' },
+    { re: /باحث عن عمل/, label: 'باحث عن عمل', fix: 'اكتب نبذة مهنية تحدد تخصصك وقيمتك للشركة بدل "باحث عن عمل"' },
+    { re: /مسؤول عن/, label: 'مسؤول عن', fix: 'بدل "مسؤول عن" ابدأ بفعل إنجاز: "أدرت / نفذت / حققت..." مع رقم واضح' },
+    { re: /شخص طموح/, label: 'شخص طموح', fix: 'استبدلها بهدف مهني محدد أو إنجاز عملي يوضح طموحك' },
   ];
 
   const GENERAL_SKILLS = [
-    'excel','word','powerpoint','office','sql','python','javascript','typescript','react','node','java','php',
-    'html','css','git','figma','photoshop','illustrator','canva','autocad','revit','sap','erp','crm','salesforce',
-    'power bi','tableau','seo','sem','google ads','meta ads','social media','content','copywriting','marketing',
-    'sales','negotiation','communication','leadership','project management','agile','scrum','jira','customer service',
-    'hr','recruitment','payroll','accounting','finance','budgeting','auditing','data analysis','reporting','english',
-    'rest api','aws','docker','testing','photoshop','التوظيف','المبيعات','التسويق','المحاسبة','خدمة العملاء',
-    'إدارة المشاريع','تحليل البيانات','شؤون العاملين','الرواتب','التواصل','التفاوض','التدريب','قانون العمل',
-    'المقابلات','تصميم','برمجة','مراجعة','تقارير','خدمة عملاء','موارد بشرية','التسويق الإلكتروني','مبيعات',
+    'excel','word','powerpoint','office','sql','python','javascript','typescript','react','node.js','node','java','c#','c++','php','laravel',
+    'html','css','tailwind','git','github','figma','photoshop','illustrator','premiere','after effects','canva','autocad','revit','solidworks',
+    'sap','erp','odoo','crm','salesforce','hubspot','power bi','tableau','looker','google analytics','seo','sem','google ads','meta ads',
+    'social media','content writing','copywriting','digital marketing','marketing','sales','cold calling','lead generation','negotiation',
+    'communication','leadership','project management','agile','scrum','jira','customer service','zendesk','supply chain','logistics','procurement',
+    'hr','recruitment','talent acquisition','payroll','onboarding','performance appraisal','accounting','bookkeeping','taxation','finance',
+    'budgeting','auditing','quickbooks','data analysis','reporting','english','rest api','aws','azure','docker','kubernetes','unit testing','qa',
+    'التوظيف','المبيعات','التسويق','التسويق الإلكتروني','المحاسبة','المالية','الضرائب','المراجعة','خدمة العملاء','إدارة المشاريع',
+    'تحليل البيانات','شؤون العاملين','الرواتب','التأمينات','التواصل','التفاوض','التدريب','قانون العمل','المقابلات','تصميم','برمجة',
+    'تقارير مالية','موارد بشرية','إدارة فرق','مشتريات','سلاسل الإمداد','اللوجستيات','تقييم الأداء','خدمة عملاء','مبيعات',
   ];
 
-  // Utility functions
+  // Utility helpers
   function showToast(msg) {
     const el = $('toast');
     el.textContent = msg;
@@ -201,6 +226,11 @@ linkedin.com/in/saramansour
       .replace(/'/g, '&#39;');
   }
 
+  function truncate(str, max = 95) {
+    const s = String(str || '').trim().replace(/\s+/g, ' ');
+    return s.length > max ? `${s.slice(0, max)}…` : s;
+  }
+
   function normalizeText(text) {
     return text
       .replace(/\r/g, '\n')
@@ -219,9 +249,7 @@ linkedin.com/in/saramansour
     const freq = new Map();
     for (const token of raw) {
       const t = token.replace(/^[-.]+|[-.]+$/g, '');
-      if (t.length < 2) continue;
-      if (/^\d+$/.test(t)) continue;
-      if (STOP_WORDS.has(t)) continue;
+      if (t.length < 2 || /^\d+$/.test(t) || STOP_WORDS.has(t)) continue;
       freq.set(t, (freq.get(t) || 0) + 1);
     }
     return [...freq.entries()]
@@ -229,12 +257,37 @@ linkedin.com/in/saramansour
       .map(([word]) => word);
   }
 
-  // File parsing (100% client-side)
+  // Detect approximate section name for each line to give EXACT error locations
+  function tagLinesWithSections(rawText) {
+    const headingPatterns = [
+      { name: 'الملخص / النبذة', re: /^(summary|professional summary|objective|profile|about me|career summary|نبذة|نبذة عني|ملخص|ملخص مهني|الهدف الوظيفي)\s*:?$/i },
+      { name: 'الخبرات العملية', re: /^(experience|work experience|work history|employment|career history|internships?|الخبرة|الخبرات|الخبرات العملية|التاريخ الوظيفي|التدريب العملي)\s*:?$/i },
+      { name: 'التعليم والمؤهل', re: /^(education|academic|academic background|التعليم|المؤهل|المؤهل الدراسي)\s*:?$/i },
+      { name: 'المهارات', re: /^(skills|technical skills|core competencies|soft skills|المهارات|المهارات التقنية|الكفاءات)\s*:?$/i },
+      { name: 'المشاريع', re: /^(projects|selected projects|المشاريع|مشاريع)\s*:?$/i },
+      { name: 'الشهادات واللغات', re: /^(certifications?|certificates?|courses?|languages?|training|الشهادات|الدورات|الكورسات|اللغات)\s*:?$/i },
+    ];
+
+    const lines = rawText.replace(/\r/g, '\n').split('\n');
+    let currentSection = 'أعلى السيرة (Header)';
+    return lines.map((raw, idx) => {
+      const trimmed = raw.trim();
+      for (const hp of headingPatterns) {
+        if (trimmed && trimmed.length <= 42 && hp.re.test(trimmed)) {
+          currentSection = hp.name;
+          break;
+        }
+      }
+      return { num: idx + 1, text: trimmed, section: currentSection };
+    });
+  }
+
+  // File parsing (100% client-side) + PDF multi-column layout detection
   async function extractTextFromFile(file) {
     const name = file.name.toLowerCase();
 
     if (name.endsWith('.txt') || name.endsWith('.md')) {
-      return await file.text();
+      return { text: await file.text(), pageCount: null, multiColumnPages: 0 };
     }
 
     if (name.endsWith('.pdf')) {
@@ -244,13 +297,58 @@ linkedin.com/in/saramansour
       const buffer = await file.arrayBuffer();
       const pdf = await window.pdfjsLib.getDocument({ data: buffer }).promise;
       const pages = [];
+      let multiColumnPages = 0;
+
       for (let i = 1; i <= pdf.numPages; i++) {
         const page = await pdf.getPage(i);
+        const viewport = page.getViewport({ scale: 1 });
         const content = await page.getTextContent();
-        const strings = content.items.map((item) => item.str);
-        pages.push(strings.join(' '));
+
+        // Group text items by rounded Y coordinate to rebuild realistic lines & preserve reading order
+        const lineBuckets = new Map();
+        let leftColCount = 0;
+        let rightColCount = 0;
+        const midX = viewport.width / 2;
+
+        for (const item of content.items) {
+          const str = (item.str || '').trim();
+          if (!str) continue;
+          const x = item.transform[4];
+          const y = Math.round(item.transform[5] / 5) * 5;
+          if (!lineBuckets.has(y)) lineBuckets.set(y, []);
+          lineBuckets.get(y).push({ x, str });
+
+          // Heuristic for 2-column layout detection
+          if (item.width > 12 && str.length > 3) {
+            if (x < midX - 60 && x + item.width < midX + 5) leftColCount++;
+            else if (x > midX + 20) rightColCount++;
+          }
+        }
+
+        // Check if substantial distinct blocks sit side-by-side on the same Y lines
+        let splitLines = 0;
+        for (const items of lineBuckets.values()) {
+          if (items.length < 2) continue;
+          items.sort((a, b) => a.x - b.x);
+          for (let j = 1; j < items.length; j++) {
+            const gap = items[j].x - items[j - 1].x;
+            if (gap > viewport.width * 0.4 && items[j - 1].str.length > 4 && items[j].str.length > 4) {
+              splitLines++;
+              break;
+            }
+          }
+        }
+        if (splitLines >= 5 && leftColCount >= 6 && rightColCount >= 6) {
+          multiColumnPages++;
+        }
+
+        const sortedYs = [...lineBuckets.keys()].sort((a, b) => b - a);
+        const rebuiltLines = sortedYs.map((y) =>
+          lineBuckets.get(y).sort((a, b) => a.x - b.x).map((p) => p.str).join(' ')
+        );
+        pages.push(rebuiltLines.join('\n'));
       }
-      return { text: pages.join('\n\n'), pageCount: pdf.numPages };
+      return { text: pages.join('\n\n'), pageCount: pdf.numPages, multiColumnPages };
     }
 
     if (name.endsWith('.docx')) {
@@ -259,14 +357,16 @@ linkedin.com/in/saramansour
       }
       const buffer = await file.arrayBuffer();
       const result = await window.mammoth.extractRawText({ arrayBuffer: buffer });
-      return { text: result.value || '', pageCount: null };
+      return { text: result.value || '', pageCount: null, multiColumnPages: 0 };
     }
 
     throw new Error('صيغة الملف غير مدعومة حالياً. يرجى رفع ملف PDF أو DOCX أو TXT.');
   }
 
-  // Core ATS Analyzer
-  function analyzeCV({ rawText, fileName, targetRole, jobDescription, userName, pageCount }) {
+  // Deep ATS Analyzer v2 (6 categories = 100 pts, exact line/section locations, quotes & fixes)
+  function analyzeCV({ rawText, fileName, targetRole, jobDescription, userName, pageCount, multiColumnPages = 0 }) {
+    const taggedLines = tagLinesWithSections(rawText);
+    const nonEmptyLines = taggedLines.filter((l) => l.text.length > 0);
     const text = normalizeText(rawText);
     const lower = text.toLowerCase();
     const words = text ? text.split(/\s+/).filter(Boolean) : [];
@@ -274,64 +374,134 @@ linkedin.com/in/saramansour
     const isMostlyArabic = ((text.match(/[\u0600-\u06FF]/g) || []).length > (text.match(/[a-zA-Z]/g) || []).length);
 
     const findings = [];
-    const addFinding = (severity, category, title, detail) => {
-      findings.push({ severity, category, title, detail });
+    const addFinding = ({ severity, category, location, title, detail, quote = '', fix = '', impactPts = 0 }) => {
+      findings.push({ severity, category, location, title, detail, quote, fix, impactPts });
     };
+
+    const findLineMatching = (re) => nonEmptyLines.find((l) => re.test(l.text));
 
     // --- 1. Contact Info (15 pts) ---
     let contactScore = 0;
-    const emailMatch = text.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
-    const phoneMatch = text.match(/(?:\+?20[\s-]?1[0125][\s-]?\d{4}[\s-]?\d{4}|0?1[0125][\s-]?\d{4}[\s-]?\d{4}|\+?\d{1,3}[\s.-]?\(?\d{2,4}\)?[\s.-]?\d{3,4}[\s.-]?\d{3,4})/);
+    const emailRe = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/;
+    const phoneRe = /(?:\+?20[\s-]?1[0125][\s-]?\d{4}[\s-]?\d{4}|0?1[0125][\s-]?\d{4}[\s-]?\d{4}|\+?\d{1,3}[\s.-]?\(?\d{2,4}\)?[\s.-]?\d{3,4}[\s.-]?\d{3,4})/;
+    const emailMatch = text.match(emailRe);
+    const phoneMatch = text.match(phoneRe);
     const hasLinkedIn = /linkedin\.com|لينكد\s*إن|linkedin/i.test(text);
     const hasPortfolio = /github\.com|behance\.net|dribbble\.com|portfolio|gitlab\.com/i.test(text);
     const hasLocation = /(cairo|giza|alexandria|egypt|mansoura|tanta|zagazig|riyadh|dubai|jeddah|القاهرة|الجيزة|الإسكندرية|الاسكندرية|مصر|المنصورة|طنطا|الزقازيق|الرياض|دبي|جدة|أكتوبر|المعادي)/i.test(text);
 
     if (emailMatch) {
-      const email = emailMatch[0].toLowerCase();
-      const isUnprofessional = /(cool|cute|love|lover|king|queen|prince|princess|hacker|dark|boy|girl|hero|boss|\d{4,}|_99|_00)/i.test(email.split('@')[0]);
+      const emailLine = findLineMatching(emailRe);
+      const localPart = emailMatch[0].split('@')[0].toLowerCase();
+      const isUnprofessional = /(cool|cute|love|lover|king|queen|prince|princess|hacker|dark|boy|girl|hero|boss|\d{4,}|_99|_00)/i.test(localPart);
       if (isUnprofessional) {
         contactScore += 3;
-        addFinding('warning', 'بيانات التواصل', 'البريد الإلكتروني غير احترافي', `وجدنا (${emailMatch[0]}). الأفضل استخدام إيميل رسمي مثل firstname.lastname@gmail.com.`);
+        addFinding({
+          severity: 'warning',
+          category: 'بيانات التواصل',
+          location: emailLine ? `${emailLine.section} — السطر ${emailLine.num}` : 'أعلى السيرة (Header)',
+          title: 'البريد الإلكتروني يبدو غير احترافي',
+          detail: 'وجود ألقاب أو أرقام عشوائية في الإيميل يعطي انطباعاً غير رسمي لمدير التوظيف.',
+          quote: emailMatch[0],
+          fix: 'أنشئ إيميلاً بسيطاً باسمك الحقيقي مثل: first.last@gmail.com',
+          impactPts: 2,
+        });
       } else {
         contactScore += 5;
-        addFinding('pass', 'بيانات التواصل', 'البريد الإلكتروني موجود واحترافي', `تم اكتشاف البريد الإلكتروني بنجاح: ${emailMatch[0]}`);
+        addFinding({
+          severity: 'pass',
+          category: 'بيانات التواصل',
+          location: emailLine ? `${emailLine.section} — السطر ${emailLine.num}` : 'أعلى السيرة',
+          title: 'البريد الإلكتروني موجود واحترافي',
+          detail: `تم اكتشاف البريد الإلكتروني بنجاح وقراءته بوضوح: ${emailMatch[0]}`,
+        });
       }
     } else {
-      addFinding('critical', 'بيانات التواصل', 'لا يوجد بريد إلكتروني واضح', 'أنظمة الـ ATS وأقسام التوظيف تعتمد على البريد الإلكتروني للتواصل. أضف بريداً احترافياً في أعلى السيرة.');
+      addFinding({
+        severity: 'critical',
+        category: 'بيانات التواصل',
+        location: 'أعلى السيرة (Header)',
+        title: 'لا يوجد بريد إلكتروني مقروء',
+        detail: 'أنظمة الـ ATS تبحث عن الإيميل أولاً للتواصل معك. غيابه أو وضعه كصورة يضيع فرصتك.',
+        fix: 'أضف إيميلاً رسمياً كنص عادي في أول سطرين أسفل اسمك (مثال: ahmed.ali@gmail.com).',
+        impactPts: 5,
+      });
     }
 
     if (phoneMatch) {
+      const phoneLine = findLineMatching(phoneRe);
       contactScore += 5;
-      addFinding('pass', 'بيانات التواصل', 'رقم الهاتف موجود ويمكن قراءته', `تم التعرف على رقم الهاتف بنجاح (${phoneMatch[0].trim()}).`);
+      addFinding({
+        severity: 'pass',
+        category: 'بيانات التواصل',
+        location: phoneLine ? `${phoneLine.section} — السطر ${phoneLine.num}` : 'أعلى السيرة',
+        title: 'رقم الهاتف موجود ويمكن قراءته',
+        detail: `تم التعرف على رقم الهاتف كنص واضح: ${phoneMatch[0].trim()}`,
+      });
     } else {
-      addFinding('critical', 'بيانات التواصل', 'رقم الهاتف غير مكتشف', 'تأكد من كتابة رقم الهاتف كنص واضح (وليس داخل صورة أو أيقونة فقط) مع كود الدولة لو بتقدم لشركات دولية.');
+      addFinding({
+        severity: 'critical',
+        category: 'بيانات التواصل',
+        location: 'أعلى السيرة (Header)',
+        title: 'رقم الهاتف غير مكتشف كنص',
+        detail: 'إما إن الرقم ناقص أو مكتوب داخل أيقونة/صورة لا يستطيع نظام الـ ATS قراءتها.',
+        fix: 'اكتب رقم الموبايل مباشرة كنص في أول السيرة (مثال: 010xxxxxxxx أو +20 10xxxxxxxx).',
+        impactPts: 5,
+      });
     }
 
     if (hasLinkedIn) {
       contactScore += 3;
-      addFinding('pass', 'بيانات التواصل', 'رابط أو حساب LinkedIn موجود', 'وجود حساب LinkedIn يرفع موثوقية ملفك أمام مسؤولي التوظيف.');
+      addFinding({
+        severity: 'pass',
+        category: 'بيانات التواصل',
+        location: 'أعلى السيرة (Header)',
+        title: 'حساب LinkedIn مضاف',
+        detail: 'وجود حساب LinkedIn يزيد من مصداقية السيرة الذاتية لدى شركات التوظيف.',
+      });
     } else {
-      addFinding('warning', 'بيانات التواصل', 'لا يوجد رابط LinkedIn', 'يفضل إضافة رابط حسابك على LinkedIn في بيانات التواصل أعلى السيرة الذاتية.');
+      addFinding({
+        severity: 'warning',
+        category: 'بيانات التواصل',
+        location: 'أعلى السيرة (Header)',
+        title: 'لا يوجد رابط LinkedIn',
+        detail: 'معظم مسؤولي التوظيف يزورون LinkedIn للتحقق من خبراتك وتوصياتك.',
+        fix: 'أضف رابط حسابك المختصر بجانب الإيميل والرقم (مثال: linkedin.com/in/your-name).',
+        impactPts: 3,
+      });
     }
 
     if (hasLocation || hasPortfolio) {
       contactScore += 2;
       if (hasPortfolio) {
-        addFinding('pass', 'بيانات التواصل', 'رابط أعمال / GitHub مضاف', 'إضافة Portfolio أو GitHub ميزة قوية جداً خصوصاً في المجالات التقنية والإبداعية.');
+        addFinding({
+          severity: 'pass',
+          category: 'بيانات التواصل',
+          location: 'أعلى السيرة (Header)',
+          title: 'رابط أعمال / GitHub مضاف',
+          detail: 'ميزة قوية تثبت مهارتك عملياً قبل المقابلة.',
+        });
       }
     } else {
-      contactScore += 0;
-      addFinding('warning', 'بيانات التواصل', 'يفضل ذكر المدينة / الدولة', 'أضف المدينة والدولة (مثلاً: القاهرة، مصر) لتسهيل الفرز الجغرافي في أنظمة الـ ATS.');
+      addFinding({
+        severity: 'warning',
+        category: 'بيانات التواصل',
+        location: 'أعلى السيرة (Header)',
+        title: 'المدينة والدولة غير مذكورين',
+        detail: 'بعض أنظمة الـ ATS تفلتر المتقدمين حسب الموقع الجغرافي للوظيفة.',
+        fix: 'أضف المدينة والدولة بجانب رقمك (مثال: القاهرة، مصر).',
+        impactPts: 2,
+      });
     }
     contactScore = Math.min(15, contactScore);
 
-    // --- 2. Essential Sections (20 pts) ---
+    // --- 2. Essential Sections (18 pts) ---
     let sectionsScore = 0;
     const sectionChecks = [
-      { key: 'summary', label: 'الملخص المهني / النبذة', re: /\b(summary|objective|profile|about me|career summary)\b|نبذة|ملخص|الهدف الوظيفي|عنّي|عني/i, pts: 4, critical: false },
-      { key: 'experience', label: 'الخبرات العملية', re: /\b(experience|work history|employment|career history|internships?)\b|الخبرة|الخبرات|العملية|التاريخ الوظيفي|التدريب العملي/i, pts: 6, critical: true },
-      { key: 'education', label: 'التعليم والمؤهل الدراسي', re: /\b(education|academic|university|faculty|bachelor|b\.sc|m\.sc|degree|graduat)\b|التعليم|المؤهل|الجامعة|كلية|بكالوريوس|ليسانس|معهد/i, pts: 5, critical: true },
-      { key: 'skills', label: 'المهارات', re: /\b(skills|technical skills|core competencies|expertise|proficiencies)\b|المهارات|الكفاءات|المهارات التقنية|المهارات الشخصية/i, pts: 5, critical: true },
+      { label: 'الملخص المهني / النبذة', re: /\b(summary|objective|profile|about me|career summary)\b|نبذة|ملخص|الهدف الوظيفي|عني/i, pts: 4, critical: false, fix: 'أضف 2–3 سطور في بداية السيرة توضح مسماك، عدد سنوات خبرتك، وأهم إنجاز أو تخصص.' },
+      { label: 'الخبرات العملية', re: /\b(experience|work history|employment|career history|internships?)\b|الخبرة|الخبرات|العملية|التاريخ الوظيفي|التدريب العملي/i, pts: 5, critical: true, fix: 'استخدم عنواناً واضحاً مثل "Work Experience" أو "الخبرات العملية" واكتب كل وظيفة مع الشركة والتاريخ والنقاط.' },
+      { label: 'التعليم والمؤهل الدراسي', re: /\b(education|academic|university|faculty|bachelor|b\.sc|m\.sc|degree|graduat)\b|التعليم|المؤهل|الجامعة|كلية|بكالوريوس|ليسانس|معهد/i, pts: 4, critical: true, fix: 'أضف قسم "Education" أو "التعليم" فيه: الدرجة، التخصص، الجامعة، وسنة التخرج.' },
+      { label: 'المهارات', re: /\b(skills|technical skills|core competencies|expertise|proficiencies)\b|المهارات|الكفاءات|المهارات التقنية/i, pts: 5, critical: true, fix: 'أضف قسم "Skills" أو "المهارات" وضع فيه الأدوات والمهارات المرتبطة بوظيفتك مفصولة بوضوح.' },
     ];
 
     const missingSections = [];
@@ -340,99 +510,213 @@ linkedin.com/in/saramansour
         sectionsScore += sec.pts;
       } else {
         missingSections.push(sec.label);
-        addFinding(
-          sec.critical ? 'critical' : 'warning',
-          'الأقسام الأساسية',
-          `قسم "${sec.label}" غير واضح أو مفقود`,
-          `تستخدم أنظمة ATS عناوين قياسية لاكتشاف الأقسام. أضف عنواناً واضحاً لقسم (${sec.label}).`
-        );
+        addFinding({
+          severity: sec.critical ? 'critical' : 'warning',
+          category: 'الأقسام الأساسية',
+          location: 'هيكل السيرة الذاتية',
+          title: `قسم "${sec.label}" مفقود أو عنوانه غير قياسي`,
+          detail: 'تعتمد أنظمة الفرز الآلي على عناوين أقسام معروفة لفهم محتوى ملفك. إذا كان عنوانك مبتكراً زيادة قد يتجاهل النظام القسم بالكامل.',
+          fix: sec.fix,
+          impactPts: sec.pts,
+        });
       }
     }
     if (missingSections.length === 0) {
-      addFinding('pass', 'الأقسام الأساسية', 'جميع الأقسام القياسية مكتملة', 'تم العثور على النبذة، الخبرات، التعليم، والمهارات بعناوين واضحة للـ ATS.');
+      addFinding({
+        severity: 'pass',
+        category: 'الأقسام الأساسية',
+        location: 'هيكل السيرة الذاتية',
+        title: 'جميع الأقسام القياسية مكتملة وواضحة',
+        detail: 'تم التعرف على: النبذة المهنية، الخبرات، التعليم، والمهارات بعناوين يفهمها الـ ATS.',
+      });
     }
     if (/\b(certifications?|certificates?|courses?|projects?|languages?)\b|شهادات|دورات|كورسات|مشاريع|اللغات/i.test(text)) {
-      addFinding('pass', 'الأقسام الأساسية', 'أقسام إضافية معززة للملف', 'وجود أقسام مثل الشهادات أو المشاريع أو اللغات يقوي تقييمك لدى مسؤولي التوظيف.');
-    } else {
-      addFinding('warning', 'الأقسام الأساسية', 'يمكن إضافة قسم الشهادات أو المشاريع', 'إضافة قسم للشهادات أو الدورات أو اللغات يمنحك أفضلية إضافية في الفرز.');
+      addFinding({
+        severity: 'pass',
+        category: 'الأقسام الأساسية',
+        location: 'أقسام إضافية',
+        title: 'توجد أقسام معززة (شهادات / مشاريع / لغات)',
+        detail: 'الأقسام الإضافية ترفع قوة ترشيحك في الفرز المبدئي.',
+      });
     }
-    sectionsScore = Math.min(20, sectionsScore);
+    sectionsScore = Math.min(18, sectionsScore);
 
-    // --- 3. Readability & Formatting (20 pts) ---
+    // --- 3. Readability & Formatting (18 pts) ---
     let formatScore = 0;
-
-    // Text extractability
     if (wordCount < 45) {
-      addFinding(
-        'critical',
-        'قابلية القراءة والتنسيق',
-        'النص المستخرج قليل جداً (احتمال يكون الملف مصمم كصورة!)',
-        'تم استخراج أقل من 45 كلمة فقط. إذا كان الـ CV مصمماً على Canva أو Photoshop كصورة مسطحة، فأنظمة الـ ATS لن تستطيع قراءته غالباً. أعد تصميمه كنص قابل للتحديد.'
-      );
+      addFinding({
+        severity: 'critical',
+        category: 'قابلية القراءة والتنسيق',
+        location: 'الملف بالكامل',
+        title: 'النص المستخرج ضعيف جداً (احتمال يكون الملف مصمم كصورة!)',
+        detail: `استُخرجت ${wordCount} كلمة فقط. التصميمات المعتمدة على الصور في Canva أو Photoshop غالباً تفشل في الـ ATS.`,
+        fix: 'أعد بناء السيرة الذاتية في Word أو Google Docs أو قالب ATS نصي أحادي العمود وصدّرها PDF نصي.',
+        impactPts: 9,
+      });
     } else if (wordCount < 180) {
       formatScore += 4;
-      addFinding('warning', 'قابلية القراءة والتنسيق', `محتوى السيرة مختصر جداً (${wordCount} كلمة)`, 'يفضل أن يتراوح المحتوى بين 300 و900 كلمة لشرح خبراتك ومهاراتك وإنجازاتك بوضوح.');
+      addFinding({
+        severity: 'warning',
+        category: 'قابلية القراءة والتنسيق',
+        location: 'حجم المحتوى',
+        title: `المحتوى مختصر أكثر من اللازم (${wordCount} كلمة)`,
+        detail: 'النص القليل يقلل فرص تطابق الكلمات المفتاحية ولا يشرح خبراتك بما يكفي.',
+        fix: 'يفضل أن يكون المحتوى بين 300 و900 كلمة عبر إضافة نقاط إنجازات وتفاصيل المهارات.',
+        impactPts: 4,
+      });
     } else if (wordCount <= 1050) {
-      formatScore += 9;
-      addFinding('pass', 'قابلية القراءة والتنسيق', `طول السيرة الذاتية مثالي (${wordCount} كلمة)`, 'عدد الكلمات مناسب جداً للقراءة السريعة من الـ ATS ومن مسؤول التوظيف.');
+      formatScore += 7;
+      addFinding({
+        severity: 'pass',
+        category: 'قابلية القراءة والتنسيق',
+        location: 'حجم المحتوى',
+        title: `طول السيرة مثالي (${wordCount} كلمة)`,
+        detail: 'حجم متوازن ومناسب للقراءة السريعة من الـ ATS ومن مسؤول التوظيف.',
+      });
     } else {
-      formatScore += 6;
-      addFinding('warning', 'قابلية القراءة والتنسيق', `السيرة الذاتية طويلة نسبياً (${wordCount} كلمة)`, 'حاول اختصار النقاط غير الضرورية للتركيز على أهم الإنجازات في صفحة أو صفحتين كحد أقصى.');
+      formatScore += 5;
+      addFinding({
+        severity: 'warning',
+        category: 'قابلية القراءة والتنسيق',
+        location: 'حجم المحتوى',
+        title: `السيرة طويلة نسبياً (${wordCount} كلمة)`,
+        detail: 'كثرة التفاصيل غير المرتبطة بالوظيفة تشتت مدير التوظيف وتضعف التركيز.',
+        fix: 'اختصر النقاط المتكررة وحافظ على صفحة واحدة لحديثي التخرج أو صفحتين كحد أقصى.',
+        impactPts: 2,
+      });
     }
 
-    // Weird symbols / icons / emojis
-    const weirdMatches = text.match(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF\u25A0-\u25FF\uE000-\uF8FF]/gu) || [];
-    if (weirdMatches.length > 6) {
-      formatScore += 1;
-      addFinding('warning', 'قابلية القراءة والتنسيق', `يوجد رموز وأيقونات كثيرة (${weirdMatches.length})`, 'الإيموجي والرموز الزخرفية قد تُقرأ كرموز غريبة في أنظمة الـ ATS القديمة. استبدلها بنقاط نصية بسيطة.');
+    // PDF Multi-column / Table layout warning!
+    if (multiColumnPages > 0) {
+      addFinding({
+        severity: 'warning',
+        category: 'قابلية القراءة والتنسيق',
+        location: `تنسيق الـ PDF (${multiColumnPages} صفحة)`,
+        title: 'تم رصد تنسيق أعمدة متعددة (2 Columns / جداول)',
+        detail: 'بعض أنظمة الـ ATS القديمة تقرأ الأعمدة بالعرض مما يخلط بين نصوص الخبرات والمهارات.',
+        fix: 'الأكثر أماناً دائماً هو التصميم بعمود واحد (Single-Column) من أعلى لأسفل بدون جداول معقدة.',
+        impactPts: 3,
+      });
     } else {
-      formatScore += 4;
-      addFinding('pass', 'قابلية القراءة والتنسيق', 'خالية من الرموز المعقدة', 'النص نظيف وخالٍ من الأيقونات والإيموجي التي تربك برامج الفرز.');
+      formatScore += 3;
+    }
+
+    // Weird symbols / emojis
+    const weirdLine = nonEmptyLines.find((l) => /[\u{1F300}-\u{1FAFF}\u2600-\u27BF\u25A0-\u25FF\uE000-\uF8FF]/u.test(l.text));
+    const weirdCount = (text.match(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF\u25A0-\u25FF\uE000-\uF8FF]/gu) || []).length;
+    if (weirdCount > 4) {
+      formatScore += 1;
+      addFinding({
+        severity: 'warning',
+        category: 'قابلية القراءة والتنسيق',
+        location: weirdLine ? `${weirdLine.section} — السطر ${weirdLine.num}` : 'داخل النص',
+        title: `تم رصد رموز أو إيموجي كثيرة (${weirdCount})`,
+        detail: 'الأيقونات الزخرفية قد تتحول إلى مربعات أو رموز خاطئة داخل بعض أنظمة الـ ATS.',
+        quote: weirdLine ? truncate(weirdLine.text, 80) : '',
+        fix: 'استبدل الإيموجي والأيقونات بنص عادي وعلامات تعداد نقطي بسيطة (- أو •).',
+        impactPts: 2,
+      });
+    } else {
+      formatScore += 3;
     }
 
     // Dates / Years consistency
     const years = text.match(/\b(19|20)\d{2}\b/g) || [];
     if (years.length >= 2) {
-      formatScore += 4;
-      addFinding('pass', 'قابلية القراءة والتنسيق', 'التواريخ والسنوات واضحة', 'وجود تسلسل زمني واضح يساعد الـ ATS في حساب سنوات الخبرة بدقة.');
+      formatScore += 3;
+      addFinding({
+        severity: 'pass',
+        category: 'قابلية القراءة والتنسيق',
+        location: 'التسلسل الزمني',
+        title: 'التواريخ والسنوات واضحة',
+        detail: 'وجود سنوات واضحة يساعد الـ ATS على حساب إجمالي سنوات الخبرة.',
+      });
     } else {
-      formatScore += 1;
-      addFinding('warning', 'قابلية القراءة والتنسيق', 'التواريخ غير واضحة أو ناقصة', 'أضف سنوات البداية والنهاية لكل وظيفة ولمؤهلك الدراسي (مثال: 2022 - 2025).');
+      addFinding({
+        severity: 'warning',
+        category: 'قابلية القراءة والتنسيق',
+        location: 'الخبرات العملية / التعليم',
+        title: 'التواريخ والسنوات ناقصة أو غير واضحة',
+        detail: 'لن يتمكن نظام الـ ATS من حساب مدة خبرتك بدقة بدون سنوات البداية والنهاية.',
+        fix: 'اكتب الفترة بوضوح بجانب كل وظيفة وشهادة (مثال: 03/2022 – Present أو 2022 – حتى الآن).',
+        impactPts: 3,
+      });
     }
 
-    // Line / bullet structure
-    const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
-    const hasBullets = /(^|\n)\s*[-•*▪●–—]\s+/m.test(text);
-    const avgLineLen = lines.length ? wordCount / lines.length : wordCount;
-    if (hasBullets || avgLineLen < 22) {
-      formatScore += 3;
+    // Bullet points check
+    const hasBullets = /(^|\n)\s*[-•*▪●–—]\s+/m.test(rawText);
+    if (hasBullets) {
+      formatScore += 2;
     } else {
-      formatScore += 1;
-      addFinding('warning', 'قابلية القراءة والتنسيق', 'يُفضّل تقسيم المهام لنقاط (Bullet Points)', 'تجنب الفقرات الطويلة المتصلة؛ النقاط القصيرة تسهل قراءة الـ CV بسرعة.');
+      addFinding({
+        severity: 'warning',
+        category: 'قابلية القراءة والتنسيق',
+        location: 'قسم الخبرات',
+        title: 'لا توجد نقاط تعداد واضحة (Bullet Points)',
+        detail: 'الفقرات المتصلة أصعب في القراءة السريعة لمسؤول التوظيف الذي يمنح السيرة 6–10 ثوانٍ فقط.',
+        fix: 'حوّل مهام كل وظيفة إلى 3–5 نقاط قصيرة تبدأ برمز (-) أو (•).',
+        impactPts: 2,
+      });
     }
 
     if (pageCount && pageCount > 2) {
       formatScore = Math.max(0, formatScore - 2);
-      addFinding('warning', 'قابلية القراءة والتنسيق', `عدد الصفحات مرتفع (${pageCount} صفحات)`, 'للموظفين وأصحاب الخبرة أقل من 10 سنوات، يفضل أن يكون الـ CV من صفحة أو صفحتين فقط.');
+      addFinding({
+        severity: 'warning',
+        category: 'قابلية القراءة والتنسيق',
+        location: 'عدد الصفحات',
+        title: `عدد الصفحات مرتفع (${pageCount} صفحات)`,
+        detail: 'أغلب مسؤولي التوظيف يفضلون سيرة ذاتية مركزة من صفحة أو صفحتين.',
+        fix: 'ادمج النقاط المتكررة وقلل المساحات الفارغة للوصول لصفحتين كحد أقصى.',
+        impactPts: 2,
+      });
     }
-    formatScore = Math.min(20, formatScore);
+    formatScore = Math.min(18, formatScore);
 
-    // --- 4. Impact & Content Quality (25 pts) ---
+    // --- 4. Impact & Action Verbs (20 pts) ---
     let impactScore = 0;
 
-    // Numbers / measurable achievements
-    const metricMatches = text.match(/\d+\s*(%|٪|\+|x|k|m|egp|usd|\$|جنيه|دولار|موظف|عميل|مشروع|مليون|ألف|ساعة|يوم|شهر|سنة|users|clients|projects|employees|customers|revenue|sales|leads)/gi) || [];
-    const plainPercents = text.match(/\d+\s*[%٪]/g) || [];
-    const totalMetrics = new Set([...metricMatches, ...plainPercents].map((m) => m.toLowerCase().trim())).size;
+    // Measurable achievements
+    const metricMatches = text.match(/\d+\s*(%|٪|\+|x|k|m|egp|usd|\$|جنيه|دولار|موظف|عميل|مشروع|مليون|ألف|ساعة|يوم|شهر|سنة|users|clients|projects|employees|customers|revenue|sales|leads|bugs)/gi) || [];
+    const totalMetrics = new Set(metricMatches.map((m) => m.toLowerCase().trim())).size;
+    const expBulletWithoutMetric = nonEmptyLines.find((l) =>
+      (l.section === 'الخبرات العملية' || /^[-•*]\s+/.test(l.text)) &&
+      l.text.length >= 22 &&
+      !/\d/.test(l.text)
+    );
 
     if (totalMetrics >= 4) {
-      impactScore += 11;
-      addFinding('pass', 'جودة المحتوى والإنجازات', `إنجازات مدعومة بأرقام ممتازة (${totalMetrics} مؤشرات)`, 'استخدام النسب والأرقام يجعل سيرتك الذاتية مقنعة جداً أمام مدير التوظيف.');
+      impactScore += 9;
+      addFinding({
+        severity: 'pass',
+        category: 'الأفعال والإنجازات',
+        location: 'الخبرات العملية',
+        title: `إنجازات مدعومة بأرقام ممتازة (${totalMetrics} مؤشرات)`,
+        detail: 'الأرقام والنسب ترفع معدل الإقناع وتجذب عين مدير التوظيف فوراً.',
+      });
     } else if (totalMetrics >= 1) {
-      impactScore += 6;
-      addFinding('warning', 'جودة المحتوى والإنجازات', `عدد الأرقام والإنجازات قليل (${totalMetrics} فقط)`, 'حاول تحويل المهام اليومية إلى نتائج رقمية (مثال: "زيادة المبيعات بنسبة 20%" أو "إدارة ملفات 150 عميل").');
+      impactScore += 5;
+      addFinding({
+        severity: 'warning',
+        category: 'الأفعال والإنجازات',
+        location: expBulletWithoutMetric ? `${expBulletWithoutMetric.section} — السطر ${expBulletWithoutMetric.num}` : 'الخبرات العملية',
+        title: `عدد الأرقام والإنجازات قليل (${totalMetrics} فقط)`,
+        detail: 'بعض النقاط تسرد مهاماً بدون قياس للنتيجة أو حجم العمل.',
+        quote: expBulletWithoutMetric ? truncate(expBulletWithoutMetric.text) : '',
+        fix: 'مثال تطوير: "تحقيق مبيعات شهرية" ← "تحقيق مبيعات بقيمة 250 ألف جنيه وتجاوز التارجت بنسبة 115%"',
+        impactPts: 4,
+      });
     } else {
-      addFinding('critical', 'جودة المحتوى والإنجازات', 'لا توجد أرقام أو إنجازات قابلة للقياس', 'معظم السير الضعيفة تسرد مهام عامة بدون أرقام. أضف نسب مئوية أو أعداد عملاء أو مشاريع لإثبات تأثيرك.');
+      addFinding({
+        severity: 'critical',
+        category: 'الأفعال والإنجازات',
+        location: expBulletWithoutMetric ? `${expBulletWithoutMetric.section} — السطر ${expBulletWithoutMetric.num}` : 'قسم الخبرات العملية',
+        title: 'لا توجد أرقام أو نسب لإثبات إنجازاتك',
+        detail: 'أكبر فرق بين CV عادي وCV مقبول هو تحويل المهام اليومية إلى نتائج رقمية.',
+        quote: expBulletWithoutMetric ? truncate(expBulletWithoutMetric.text) : '',
+        fix: 'اسأل نفسك عند كل نقطة: كام عميل؟ كام نسبة زيادة/توفير؟ في قد إيه وقت؟ وأضف الرقم بوضوح.',
+        impactPts: 9,
+      });
     }
 
     // Strong action verbs
@@ -444,75 +728,226 @@ linkedin.com/in/saramansour
       if (text.includes(v)) foundVerbs.add(v);
     }
     if (foundVerbs.size >= 5) {
-      impactScore += 9;
-      addFinding('pass', 'جودة المحتوى والإنجازات', `أفعال مهنية قوية (${foundVerbs.size} أفعال)`, 'بداية الجمل بأفعال إنجاز قوية يرفع احترافية الوصف الوظيفي.');
+      impactScore += 6;
+      addFinding({
+        severity: 'pass',
+        category: 'الأفعال والإنجازات',
+        location: 'الخبرات العملية',
+        title: `أفعال مهنية قوية ومتنوعة (${foundVerbs.size} أفعال)`,
+        detail: 'بداية الجمل بأفعال إنجاز مباشرة ترفع جودة الصياغة بشكل واضح.',
+      });
     } else if (foundVerbs.size >= 2) {
-      impactScore += 5;
-      addFinding('warning', 'جودة المحتوى والإنجازات', `يمكن تقوية الأفعال المستخدمة (${foundVerbs.size} أفعال قوية فقط)`, 'استبدل الجمل الوصفية بأفعال إنجاز مباشرة مثل: طوّرت، أدرت، حققت، Managed، Optimized.');
+      impactScore += 3;
+      addFinding({
+        severity: 'warning',
+        category: 'الأفعال والإنجازات',
+        location: 'الخبرات العملية',
+        title: `الأفعال القوية محدودة (${foundVerbs.size} فقط)`,
+        detail: 'يمكن استبدال الصياغات العادية بأفعال مهنية أقوى.',
+        fix: 'استخدم أفعال مثل: طوّرت، أدرت، حققت، خفّضت، أنجزت — أو Built / Led / Increased / Streamlined.',
+        impactPts: 3,
+      });
     } else {
       impactScore += 1;
-      addFinding('warning', 'جودة المحتوى والإنجازات', 'نقص واضح في الأفعال القوية', 'ابدأ كل نقطة خبرة بفعل قوي يوضح دورك الفعلي بدلاً من الجمل الضعيفة أو المبهمة.');
+      addFinding({
+        severity: 'warning',
+        category: 'الأفعال والإنجازات',
+        location: 'الخبرات العملية',
+        title: 'نقص واضح في الأفعال القوية',
+        detail: 'تجنب الجمل المبهمة أو الوصفية وابدأ كل نقطة بفعل واضح يعكس دورك.',
+        fix: 'ابدأ كل نقطة في الخبرة بفعل ماضٍ قوي يصف إنجازك (مثال: نفّذت، حسّنت، Increased، Delivered).',
+        impactPts: 5,
+      });
     }
 
-    // Weak / cliché phrases
-    const hitClichés = WEAK_PHRASES.filter((p) => p.re.test(text)).map((p) => p.label);
-    if (hitClichés.length === 0) {
-      impactScore += 3;
-    } else {
-      addFinding('warning', 'جودة المحتوى والإنجازات', 'عبارات مستهلكة يُفضّل استبدالها', `تم رصد: (${hitClichés.slice(0, 4).join('، ')}). استبدلها بمواقف أو إنجازات فعلية تثبت المهارة.`);
+    // Exact weak phrases / clichés WITH line number & quote & replacement!
+    let clichéHits = 0;
+    for (const p of WEAK_PHRASES) {
+      const hitLine = findLineMatching(p.re);
+      if (hitLine) {
+        clichéHits++;
+        if (clichéHits <= 3) {
+          addFinding({
+            severity: 'warning',
+            category: 'الأفعال والإنجازات',
+            location: `${hitLine.section} — السطر ${hitLine.num}`,
+            title: `عبارة ضعيفة أو مستهلكة: "${p.label}"`,
+            detail: 'هذه العبارة متكررة في آلاف السير الذاتية ولا تثبت مهارتك فعلياً.',
+            quote: truncate(hitLine.text, 90),
+            fix: p.fix,
+            impactPts: 1,
+          });
+        }
+      }
     }
+    if (clichéHits === 0) impactScore += 3;
+    else if (clichéHits === 1) impactScore += 2;
 
     // Filename hygiene
     if (fileName && fileName !== 'نص ملصوق') {
       const badFile = /^(cv|resume|new|document|doc|untitled|my\s*cv|final|copy)/i.test(fileName) || /\(\d+\)/.test(fileName) || /final.*final/i.test(fileName);
       if (badFile) {
-        addFinding('warning', 'جودة المحتوى والإنجازات', 'اسم الملف غير احترافي', `الاسم الحالي "${fileName}" يبدو عشوائياً. الأفضل تسميته: FirstName-LastName-JobTitle-CV.pdf.`);
+        addFinding({
+          severity: 'warning',
+          category: 'الأفعال والإنجازات',
+          location: 'اسم الملف',
+          title: 'اسم الملف غير احترافي',
+          detail: 'عندما يصل ملفك لإيميل الشركة، يظهر باسمه مباشرة وقد يضيع وسط عشرات الملفات المسماة "cv.pdf".',
+          quote: fileName,
+          fix: 'أعد تسمية الملف قبل الإرسال إلى: FirstName-LastName-JobTitle-CV.pdf',
+          impactPts: 2,
+        });
       } else {
         impactScore += 2;
-        addFinding('pass', 'جودة المحتوى والإنجازات', 'اسم الملف منظم واحترافي', `الاسم "${fileName}" واضح ومناسب للإرسال للشركات.`);
+        addFinding({
+          severity: 'pass',
+          category: 'الأفعال والإنجازات',
+          location: 'اسم الملف',
+          title: 'اسم الملف منظم واحترافي',
+          detail: `الاسم "${fileName}" واضح ومناسب للإرسال للشركات.`,
+        });
       }
     } else {
       impactScore += 2;
     }
-    impactScore = Math.min(25, impactScore);
+    impactScore = Math.min(20, impactScore);
 
-    // --- 5. Keywords & Job Description Match (20 pts) ---
+    // --- 5. Language Quality & Consistency (9 pts) ---
+    let qualityScore = 9;
+
+    // Repeated adjacent words (e.g., "the the", "في في")
+    let dupFound = null;
+    for (const line of nonEmptyLines) {
+      const m = line.text.match(/\b([a-zA-Z\u0600-\u06FF]{2,})\s+\1\b/i);
+      if (m && !/^[0-9]+$/.test(m[1])) {
+        dupFound = { line, word: m[1] };
+        break;
+      }
+    }
+    if (dupFound) {
+      qualityScore -= 2;
+      addFinding({
+        severity: 'warning',
+        category: 'الدقة والتناسق اللغوي',
+        location: `${dupFound.line.section} — السطر ${dupFound.line.num}`,
+        title: `كلمة مكررة بالخطأ: "${dupFound.word} ${dupFound.word}"`,
+        detail: 'الأخطاء المطبعية البسيطة تقلل من انطباع الاهتمام بالتفاصيل أمام مسؤول التوظيف.',
+        quote: truncate(dupFound.line.text, 90),
+        fix: `احذف التكرار لتصبح "${dupFound.word}" مرة واحدة فقط.`,
+        impactPts: 2,
+      });
+    }
+
+    // Overly long wall-of-text lines (> 240 chars)
+    const longLine = nonEmptyLines.find((l) => l.text.length > 260 && l.section !== 'الملخص / النبذة');
+    if (longLine) {
+      qualityScore -= 2;
+      addFinding({
+        severity: 'warning',
+        category: 'الدقة والتناسق اللغوي',
+        location: `${longLine.section} — السطر ${longLine.num}`,
+        title: 'فقرة طويلة جداً يصعب مسحها بالعين',
+        detail: 'السطور الطويلة المتصلة تجعل القارئ يفوّت أهم مهاراتك وإنجازاتك.',
+        quote: truncate(longLine.text, 95),
+        fix: 'قسّم هذه الفقرة إلى نقطتين أو ثلاث نقاط قصيرة (كل نقطة لا تزيد عن سطر ونصف).',
+        impactPts: 2,
+      });
+    }
+
+    // Excess first-person pronouns ("i ", " my ", "أنا ")
+    const fpLine = nonEmptyLines.find((l) => (l.text.match(/\b(i|my|me)\b/gi) || []).length >= 3 || (l.text.match(/(^|\s)أنا(\s|$)/g) || []).length >= 2);
+    if (fpLine) {
+      qualityScore -= 2;
+      addFinding({
+        severity: 'warning',
+        category: 'الدقة والتناسق اللغوي',
+        location: `${fpLine.section} — السطر ${fpLine.num}`,
+        title: 'استخدام ضمائر المتكلم (I / My / أنا) بكثرة',
+        detail: 'الأسلوب الاحترافي في السير الذاتية يتجنب ضمير المتكلم ويبدأ بالفعل مباشرة.',
+        quote: truncate(fpLine.text, 90),
+        fix: 'مثال: بدل "I worked hard to help customers" اكتب "Assisted 50+ customers daily…"',
+        impactPts: 2,
+      });
+    }
+
+    // Lowercase "i " check in English CVs
+    const lowerILine = nonEmptyLines.find((l) => /(^|\s)i\s+[a-z]/.test(l.text));
+    if (lowerILine) {
+      qualityScore -= 1;
+      addFinding({
+        severity: 'warning',
+        category: 'الدقة والتناسق اللغوي',
+        location: `${lowerILine.section} — السطر ${lowerILine.num}`,
+        title: 'خطأ إنجليزي: كتابة الضمير (i) بحرف صغير',
+        detail: 'في اللغة الإنجليزية يجب دائماً كتابة الضمير "I" بحرف كبير — أو الأفضل الاستغناء عنه تماماً في الـ CV.',
+        quote: truncate(lowerILine.text, 85),
+        fix: 'راجع الجملة وأعد صياغتها لتبدأ بفعل إنجاز قوي بدون "i".',
+        impactPts: 1,
+      });
+    }
+
+    qualityScore = Math.max(0, Math.min(9, qualityScore));
+    if (qualityScore === 9) {
+      addFinding({
+        severity: 'pass',
+        category: 'الدقة والتناسق اللغوي',
+        location: 'مراجعة النص بالكامل',
+        title: 'الصياغة نظيفة ومتناسقة بدون أخطاء تكرار أو فقرات مرهقة',
+        detail: 'لم يتم رصد كلمات مكررة أو ضمائر متكلم زائدة أو فقرات ضخمة.',
+      });
+    }
+
+    // --- 6. Keywords & Job Description Match (20 pts) ---
     let keywordScore = 0;
     let keywordData = null;
 
-    if (jobDescription && jobDescription.trim().length > 20) {
+    if (jobDescription && jobDescription.trim().length > 18) {
       const jdKeywords = tokenizeKeywords(jobDescription).slice(0, 22);
       const foundKw = [];
       const missingKw = [];
       for (const kw of jdKeywords) {
         const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         const re = new RegExp(`(^|[^\\p{L}\\p{N}])${escaped}([^\\p{L}\\p{N}]|$)`, 'iu');
-        if (re.test(text) || lower.includes(kw)) {
-          foundKw.push(kw);
-        } else {
-          missingKw.push(kw);
-        }
+        if (re.test(text) || lower.includes(kw)) foundKw.push(kw);
+        else missingKw.push(kw);
       }
       const matchRatio = jdKeywords.length ? foundKw.length / jdKeywords.length : 0;
       keywordScore = Math.round(matchRatio * 20);
       const matchPercent = Math.round(matchRatio * 100);
-
-      keywordData = {
-        mode: 'jd',
-        matchPercent,
-        found: foundKw,
-        missing: missingKw,
-      };
+      keywordData = { mode: 'jd', matchPercent, found: foundKw, missing: missingKw };
 
       if (matchPercent >= 65) {
-        addFinding('pass', 'الكلمات المفتاحية', `تطابق قوي مع إعلان الوظيفة (${matchPercent}%)`, 'تغطي سيرتك الذاتية أغلب الكلمات المفتاحية الأساسية المطلوبة في الوظيفة.');
+        addFinding({
+          severity: 'pass',
+          category: 'الكلمات المفتاحية',
+          location: 'مطابقة وصف الوظيفة',
+          title: `تطابق قوي مع إعلان الوظيفة (${matchPercent}%)`,
+          detail: `تم رصد ${foundKw.length} من أصل ${jdKeywords.length} كلمة مفتاحية مهمة من الإعلان.`,
+        });
       } else if (matchPercent >= 35) {
-        addFinding('warning', 'الكلمات المفتاحية', `تطابق متوسط مع الوظيفة (${matchPercent}%)`, 'أضف المهارات الناقصة (إن كنت تتقنها فعلاً) لرفع فرص ظهورك في فرز الـ ATS.');
+        addFinding({
+          severity: 'warning',
+          category: 'الكلمات المفتاحية',
+          location: 'قسم المهارات والخبرات',
+          title: `تطابق متوسط مع وصف الوظيفة (${matchPercent}%)`,
+          detail: `ينقصك ${missingKw.length} كلمة مفتاحية من الإعلان قد تكون سبباً في ترتيب ملفك أسفل القائمة.`,
+          quote: missingKw.slice(0, 6).join(' · '),
+          fix: 'أضف المهارات الناقصة (فقط اللي تتقنها فعلاً) داخل قسم المهارات وداخل نقاط الخبرة.',
+          impactPts: Math.max(3, 14 - keywordScore),
+        });
       } else {
-        addFinding('critical', 'الكلمات المفتاحية', `تطابق ضعيف مع وصف الوظيفة (${matchPercent}%)`, 'النسخة الحالية لا تحتوي على كلمات مفتاحية كافية من الإعلان، وقد تُستبعد آلياً قبل أن يراها مسؤول التوظيف.');
+        addFinding({
+          severity: 'critical',
+          category: 'الكلمات المفتاحية',
+          location: 'قسم المهارات والخبرات',
+          title: `تطابق ضعيف جداً مع الوظيفة (${matchPercent}%)`,
+          detail: 'معظم الكلمات الأساسية المطلوبة في الإعلان غير موجودة داخل الـ CV.',
+          quote: missingKw.slice(0, 7).join(' · '),
+          fix: 'عدّل المسمى والملخص وقسم المهارات لتضمين الكلمات المفتاحية الموجودة في إعلان الوظيفة بصدق.',
+          impactPts: Math.max(6, 16 - keywordScore),
+        });
       }
     } else {
-      // General skill keywords scan
       const detectedSkills = [];
       for (const skill of GENERAL_SKILLS) {
         const sLower = skill.toLowerCase();
@@ -521,33 +956,55 @@ linkedin.com/in/saramansour
         const hit = isLatin
           ? new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`, 'i').test(lower)
           : text.includes(skill);
-        if (hit && !detectedSkills.includes(skill)) {
-          detectedSkills.push(skill);
-        }
+        if (hit && !detectedSkills.includes(skill)) detectedSkills.push(skill);
       }
 
       if (detectedSkills.length >= 6) {
         keywordScore = 17;
-        addFinding('pass', 'الكلمات المفتاحية', `تنوع جيد في المهارات والكلمات المفتاحية (${detectedSkills.length})`, 'تم رصد مجموعة قوية من المهارات العملية. ولتحليل أدق 100% أضف وصف الوظيفة المستهدفة.');
+        addFinding({
+          severity: 'pass',
+          category: 'الكلمات المفتاحية',
+          location: 'قسم المهارات',
+          title: `تنوع قوي في المهارات المرصودة (${detectedSkills.length} مهارة)`,
+          detail: 'ولتحصل على دقة مطابقة 100% أضف وصف الوظيفة المستهدفة في الخانة الاختيارية بالأعلى.',
+        });
       } else if (detectedSkills.length >= 3) {
         keywordScore = 12;
-        addFinding('warning', 'الكلمات المفتاحية', `عدد المهارات الواضحة متوسط (${detectedSkills.length})`, 'أضف المزيد من الأدوات والمهارات التقنية والعملية المرتبطة بمجالك، واستخدم وصف الوظيفة للمقارنة الدقيقة.');
+        addFinding({
+          severity: 'warning',
+          category: 'الكلمات المفتاحية',
+          location: 'قسم المهارات',
+          title: `عدد المهارات الواضحة متوسط (${detectedSkills.length})`,
+          detail: 'زيادة الأدوات والمهارات المرتبطة بتخصصك يرفع ترتيبك في بحث مسؤولي التوظيف.',
+          fix: 'أضف أسماء البرامج والأدوات والمنهجيات التي تعمل بها + الصق إعلان الوظيفة للمقارنة الدقيقة.',
+          impactPts: 5,
+        });
       } else {
         keywordScore = 5;
-        addFinding('warning', 'الكلمات المفتاحية', 'كلمات مفتاحية ومهارات محدودة', 'أضف قسماً غنياً بالمهارات التخصصية والأدوات التي تجيدها لكي يطابقك نظام الـ ATS مع الوظائف.');
+        addFinding({
+          severity: 'warning',
+          category: 'الكلمات المفتاحية',
+          location: 'قسم المهارات',
+          title: 'كلمات مفتاحية ومهارات مهنية محدودة جداً',
+          detail: 'السيرة الحالية تفتقر لمصطلحات التخصص والأدوات الأساسية التي يبحث عنها الـ ATS.',
+          fix: 'أنشئ قسماً واضحاً للمهارات وأضف فيه 8–12 مهارة وأداة تخصصية مطلوبة في مجالك.',
+          impactPts: 8,
+        });
       }
 
       keywordData = {
         mode: 'general',
         matchPercent: Math.round((keywordScore / 20) * 100),
-        found: detectedSkills.slice(0, 14),
+        found: detectedSkills.slice(0, 16),
         missing: [],
       };
     }
 
-    const totalScore = Math.max(0, Math.min(100, contactScore + sectionsScore + formatScore + impactScore + keywordScore));
+    const totalScore = Math.max(
+      0,
+      Math.min(100, contactScore + sectionsScore + formatScore + impactScore + qualityScore + keywordScore)
+    );
 
-    // Tier classification
     let tier;
     if (totalScore >= 85) {
       tier = {
@@ -555,7 +1012,7 @@ linkedin.com/in/saramansour
         badge: 'ممتاز وجاهز للـ ATS',
         color: '#0d9488',
         title: 'سيرتك الذاتية قوية جداً ومؤهلة للقبول المبدئي',
-        desc: 'النسخة دي منظمة وواضحة جداً وتجتاز معظم معايير الفرز الآلي. تقدر تراجع الملاحظات الصغيرة تحت عشان توصل لأفضل شكل ممكن.',
+        desc: 'النسخة دي منظمة وواضحة جداً وتجتاز معظم معايير الفرز الآلي. راجع الملاحظات الصغيرة تحت للوصول للكمال.',
         urgent: false,
         referralLabel: 'خطوة إضافية للتميز',
         referralTitle: 'عايز لمسة خبير تخلّي الـ CV يخطف عين مسؤول التوظيف؟',
@@ -565,8 +1022,8 @@ linkedin.com/in/saramansour
         class: 'tier-good',
         badge: 'جيد مع تحسينات مهمة',
         color: '#0f766e',
-        title: 'بداية كويسة، لكن في نقط هترفع فرصك كتير',
-        desc: 'ملفك قابل للقراءة غالباً، لكن تعديل الملاحظات التالية وإضافة إنجازات وكلمات مفتاحية أدق هيفرق معاك جداً في المقابلات.',
+        title: 'بداية كويسة، لكن في نقط محددة هترفع فرصك كتير',
+        desc: 'راجع أماكن الأخطاء الموضحة بالأسفل وأمثلة التصحيح — أو ابعت التقرير لأ. محمود يراجعها معك.',
         urgent: false,
         referralLabel: 'ترشيح لك',
         referralTitle: 'تحب أ. محمود إبراهيم يراجع معاك التحسينات دي؟',
@@ -576,11 +1033,11 @@ linkedin.com/in/saramansour
         class: 'tier-warn',
         badge: 'يحتاج تعديل قبل التقديم',
         color: '#d97706',
-        title: 'الـ CV فيه مشاكل واضحة ممكن تقلل فرص قبولك',
-        desc: 'قبل ما تبعت النسخة دي للشركات، ننصحك تعالج الملاحظات المهمة تحت أو تبعتها لأ. محمود يساعدك تظبطها بشكل احترافي.',
+        title: 'الـ CV فيه أخطاء واضحة ممكن تقلل فرص قبولك',
+        desc: 'قبل ما تبعت النسخة دي للشركات، عالج النقاط الموضّحة بأماكنها تحت أو ابعت التقرير مباشرة لأ. محمود.',
         urgent: true,
         referralLabel: 'ننصحك بالتعديل الآن',
-        referralTitle: 'الـ CV محتاج تظبيط عشان يعدي الـ ATS — تواصل مع أ. محمود إبراهيم',
+        referralTitle: 'الـ CV محتاج تظبيط عشان يعدي الـ ATS — ابعت التقرير لأ. محمود',
       };
     } else {
       tier = {
@@ -588,37 +1045,47 @@ linkedin.com/in/saramansour
         badge: 'غير متوافق حالياً مع ATS',
         color: '#dc2626',
         title: 'تنبيه: النسخة الحالية غالباً هتُستبعد من أنظمة الفرز',
-        desc: 'في نقاط أساسية ناقصة أو ملف الـ CV غير مقروء بوضوح. الأفضل إعادة ترتيبه بالكامل قبل التقديم على أي وظيفة.',
+        desc: 'في أخطاء أساسية محددة بالأسفل تمنع قبول الـ CV. الأفضل تعديله قبل التقديم على أي وظيفة.',
         urgent: true,
         referralLabel: 'مساعدة سريعة موصى بها',
-        referralTitle: 'متقلقش! ابعت الـ CV لأ. محمود إبراهيم وهيساعدك تعدله من البداية',
+        referralTitle: 'متقلقش! ابعت التقرير المفصل لأ. محمود إبراهيم وهيساعدك تعدله',
       };
     }
 
     const categories = [
       { label: 'بيانات التواصل', score: contactScore, max: 15, desc: 'الإيميل، الموبايل، LinkedIn، المدينة' },
-      { label: 'الأقسام الأساسية', score: sectionsScore, max: 20, desc: 'النبذة، الخبرات، التعليم، المهارات' },
-      { label: 'قابلية القراءة والتنسيق', score: formatScore, max: 20, desc: 'استخراج النص، الطول، التواريخ، النقاط' },
-      { label: 'الأفعال والإنجازات', score: impactScore, max: 25, desc: 'الأرقام، الأفعال القوية، خلو من الكليشيهات' },
-      { label: 'الكلمات المفتاحية', score: keywordScore, max: 20, desc: jobDescription.trim().length > 20 ? 'المطابقة مع وصف الوظيفة' : 'المهارات والكلمات المهنية المكتشفة' },
+      { label: 'الأقسام الأساسية', score: sectionsScore, max: 18, desc: 'النبذة، الخبرات، التعليم، المهارات' },
+      { label: 'قابلية القراءة والتنسيق', score: formatScore, max: 18, desc: 'استخراج النص، الأعمدة، التواريخ، الطول' },
+      { label: 'الأفعال والإنجازات', score: impactScore, max: 20, desc: 'الأرقام، الأفعال القوية، الكليشيهات، اسم الملف' },
+      { label: 'الدقة والتناسق اللغوي', score: qualityScore, max: 9, desc: 'التكرار، طول الفقرات، ضمائر المتكلم' },
+      { label: 'الكلمات المفتاحية', score: keywordScore, max: 20, desc: jobDescription.trim().length > 18 ? 'المطابقة مع وصف الوظيفة' : 'المهارات المهنية المرصودة' },
     ];
 
-    // Sort findings: critical -> warning -> pass
     const rank = { critical: 0, warning: 1, pass: 2 };
-    findings.sort((a, b) => rank[a.severity] - rank[b.severity]);
+    findings.sort((a, b) => rank[a.severity] - rank[b.severity] || b.impactPts - a.impactPts);
+
+    const topActions = findings
+      .filter((f) => f.severity !== 'pass')
+      .sort((a, b) => (b.severity === 'critical' ? 100 : 0) + b.impactPts - ((a.severity === 'critical' ? 100 : 0) + a.impactPts))
+      .slice(0, 3);
 
     return {
       score: totalScore,
       tier,
       wordCount,
       pageCount,
+      multiColumnPages,
       isMostlyArabic,
+      languageLabel: isMostlyArabic ? 'عربي' : 'إنجليزي',
       fileName: fileName || 'نص ملصوق',
       userName: userName || '',
       targetRole: targetRole || '',
+      emailFound: emailMatch ? emailMatch[0] : 'غير موجود',
+      phoneFound: phoneMatch ? phoneMatch[0].trim() : 'غير موجود',
       categories,
       keywordData,
       findings,
+      topActions,
       counts: {
         all: findings.length,
         critical: findings.filter((f) => f.severity === 'critical').length,
@@ -628,30 +1095,49 @@ linkedin.com/in/saramansour
     };
   }
 
+  // Consultant-ready WhatsApp report built specifically for Mahmoud Ibrahim
   function buildWhatsAppMessage(report) {
-    const issues = report.findings
-      .filter((f) => f.severity === 'critical' || f.severity === 'warning')
-      .slice(0, 4)
-      .map((f) => `• ${f.title}`)
-      .join('\n');
-
     const lines = [
-      `أهلاً ${CONSULTANT_NAME}،`,
-      'فحصت الـ CV بتاعي على أداة فحص الـ ATS ودي النتيجة:',
+      `أهلاً ${CONSULTANT_NAME} 👋`,
+      'حاولت أفحص الـ CV بتاعي على موقع *مسار CV* وده التقرير الكامل عشان يسهل عليك مراجعته:',
+      '',
+      '📋 *بيانات الفحص:*',
     ];
-    if (report.userName) lines.push(`- الاسم: ${report.userName}`);
-    if (report.targetRole) lines.push(`- الوظيفة المستهدفة: ${report.targetRole}`);
-    if (report.fileName && report.fileName !== 'نص ملصوق') {
-      lines.push(`- اسم الملف: ${report.fileName}`);
-    }
-    lines.push(`- التقييم: ${report.score}/100 (${report.tier.badge})`);
-    if (issues) {
-      lines.push('- أبرز الملاحظات:');
-      lines.push(issues);
-    }
+    if (report.userName) lines.push(`• الاسم: ${report.userName}`);
+    if (report.targetRole) lines.push(`• الوظيفة المستهدفة: ${report.targetRole}`);
+    lines.push(`• الملف: ${report.fileName} (${report.wordCount} كلمة · ${report.languageLabel}${report.pageCount ? ` · ${report.pageCount} ص` : ''})`);
+    lines.push(`• التقييم النهائي: *${report.score}/100* — ${report.tier.badge}`);
+
     lines.push('');
-    lines.push('ممكن تساعدني أعدل الـ CV وأخليه متوافق مع الـ ATS؟ (هبعتلك الملف هنا)');
-    return lines.join('\n');
+    lines.push('📊 *توزيع الدرجات:*');
+    for (const c of report.categories) {
+      lines.push(`• ${c.label}: ${c.score}/${c.max}`);
+    }
+
+    const issues = report.findings.filter((f) => f.severity === 'critical' || f.severity === 'warning').slice(0, 6);
+    if (issues.length) {
+      lines.push('');
+      lines.push('⚠️ *أماكن الأخطاء والملاحظات:*');
+      issues.forEach((f, idx) => {
+        const icon = f.severity === 'critical' ? '❌' : '🔸';
+        lines.push(`${idx + 1}) ${icon} *[${f.location}]* ${f.title}`);
+        if (f.quote) lines.push(`   «${truncate(f.quote, 55)}»`);
+      });
+    }
+
+    if (report.keywordData?.mode === 'jd' && report.keywordData.missing.length) {
+      lines.push('');
+      lines.push(`🔑 *كلمات ناقصة من الإعلان (${report.keywordData.matchPercent}% تطابق):*`);
+      lines.push(report.keywordData.missing.slice(0, 8).join('، '));
+    }
+
+    lines.push('');
+    lines.push('ممكن تساعدني أعدّل الـ CV وأخليه متوافق مع الـ ATS؟ (هبعتلك الملف هنا في الشات).');
+
+    // Keep message comfortably under WhatsApp URL length limits
+    let msg = lines.join('\n');
+    if (msg.length > 1650) msg = `${msg.slice(0, 1600)}…\n\n(هبعتلك ملف الـ CV هنا للمراجعة)`;
+    return msg;
   }
 
   function updateWhatsAppHref(message) {
@@ -666,8 +1152,7 @@ linkedin.com/in/saramansour
     arc.style.strokeDashoffset = circumference;
 
     requestAnimationFrame(() => {
-      const offset = circumference - (target / 100) * circumference;
-      arc.style.strokeDashoffset = offset;
+      arc.style.strokeDashoffset = circumference - (target / 100) * circumference;
     });
 
     const start = performance.now();
@@ -698,16 +1183,34 @@ linkedin.com/in/saramansour
       pass: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>`,
     };
 
-    list.innerHTML = items.map((item) => `
-      <li class="finding-item ${item.severity}">
-        <span class="finding-icon" aria-hidden="true">${icons[item.severity]}</span>
-        <div class="finding-body">
-          <strong>${escapeHtml(item.title)}</strong>
-          <p>${escapeHtml(item.detail)}</p>
-          <span class="finding-cat">${escapeHtml(item.category)}</span>
-        </div>
-      </li>
-    `).join('');
+    list.innerHTML = items.map((item) => {
+      const ptsTag = item.impactPts > 0 && item.severity !== 'pass'
+        ? `<span class="pts-badge ${item.severity === 'warning' ? 'warn' : ''}">تأثير ≈ -${item.impactPts} نقطة</span>`
+        : '';
+      const quoteBlock = item.quote
+        ? `<div class="finding-quote" dir="auto">${escapeHtml(item.quote)}</div>`
+        : '';
+      const fixBlock = item.fix
+        ? `<div class="finding-fix"><strong>الحل المقترح:</strong> ${escapeHtml(item.fix)}</div>`
+        : '';
+
+      return `
+        <li class="finding-item ${item.severity}">
+          <span class="finding-icon" aria-hidden="true">${icons[item.severity]}</span>
+          <div class="finding-body">
+            <div class="finding-meta-row">
+              <span class="loc-badge">📍 ${escapeHtml(item.location)}</span>
+              ${ptsTag}
+            </div>
+            <strong>${escapeHtml(item.title)}</strong>
+            <p>${escapeHtml(item.detail)}</p>
+            ${quoteBlock}
+            ${fixBlock}
+            <span class="finding-cat">${escapeHtml(item.category)}</span>
+          </div>
+        </li>
+      `;
+    }).join('');
   }
 
   function renderReport(report) {
@@ -718,22 +1221,32 @@ linkedin.com/in/saramansour
       ? 'تقرير فحص النص الملصوق'
       : `تقرير فحص الملف: ${report.fileName}`;
 
-    // Tier badge & verdict
     const badge = $('tierBadge');
     badge.className = `tier-badge ${report.tier.class}`;
     badge.textContent = report.tier.badge;
     $('verdictTitle').textContent = report.tier.title;
     $('verdictDesc').textContent = report.tier.desc;
 
-    // Quick stats
     const stats = [
-      `عدد الكلمات: ${report.wordCount}`,
-      `مشاكل مهمة: ${report.counts.critical}`,
-      `تحسينات مقترحة: ${report.counts.warning}`,
+      `الكلمات: ${report.wordCount}`,
+      `اللغة: ${report.languageLabel}`,
+      `أخطاء مهمة: ${report.counts.critical}`,
+      `تحسينات: ${report.counts.warning}`,
       `نقاط قوة: ${report.counts.pass}`,
     ];
     if (report.pageCount) stats.unshift(`الصفحات: ${report.pageCount}`);
     $('quickStats').innerHTML = stats.map((s) => `<span class="stat-chip">${escapeHtml(s)}</span>`).join('');
+
+    // Top-3 action plan
+    const planCard = $('actionPlanCard');
+    if (report.topActions.length) {
+      planCard.classList.remove('hidden');
+      $('actionPlanList').innerHTML = report.topActions
+        .map((a) => `<li><strong>[${escapeHtml(a.location)}]</strong> ${escapeHtml(a.title)}${a.fix ? ` — ${escapeHtml(a.fix)}` : ''}</li>`)
+        .join('');
+    } else {
+      planCard.classList.add('hidden');
+    }
 
     // Referral card
     const refCard = $('referralCard');
@@ -772,7 +1285,7 @@ linkedin.com/in/saramansour
       } else {
         $('keywordsTitle').textContent = 'المهارات والكلمات المفتاحية المكتشفة';
         $('keywordsMatchBadge').textContent = `${kw.found.length} مهارة مرصودة`;
-        $('keywordsSubtitle').textContent = 'لم تُضف وصفاً للوظيفة، لذا فحصنا المهارات العامة. أضف إعلان الوظيفة من الأعلى لتحصل على مقارنة مخصصة.';
+        $('keywordsSubtitle').textContent = 'لم تُضف وصفاً للوظيفة، لذا فحصنا المهارات العامة. أضف إعلان الوظيفة من الأعلى لمقارنة مخصصة.';
       }
 
       $('foundKeywordsList').innerHTML = kw.found.length
@@ -792,7 +1305,6 @@ linkedin.com/in/saramansour
       kwPanel.classList.add('hidden');
     }
 
-    // Counts & tabs
     $('countAll').textContent = report.counts.all;
     $('countCritical').textContent = report.counts.critical;
     $('countWarning').textContent = report.counts.warning;
@@ -804,7 +1316,6 @@ linkedin.com/in/saramansour
     });
     renderFindings('all');
 
-    // Reveal results
     const section = $('resultsSection');
     section.classList.remove('hidden');
     animateScore(report.score, report.tier.color);
@@ -817,6 +1328,81 @@ linkedin.com/in/saramansour
     section.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
+  // Interactive Walkthrough Player (4 animated scenes × 5s = 20s)
+  function initWalkthrough() {
+    const scenes = [...document.querySelectorAll('.scene')];
+    const segs = [...document.querySelectorAll('.pt-seg')];
+    const playPauseBtn = $('playPauseBtn');
+    const playIcon = $('playIcon');
+    const pauseIcon = $('pauseIcon');
+    const timerLabel = $('playerTimer');
+    if (!scenes.length || !playPauseBtn) return;
+
+    const DURATION_MS = 5000;
+    let current = 0;
+    let playing = true;
+    let elapsed = 0;
+    let lastTick = performance.now();
+
+    function renderScene(index, progressPct = 0) {
+      current = (index + scenes.length) % scenes.length;
+      scenes.forEach((sc, i) => sc.classList.toggle('active', i === current));
+      segs.forEach((seg, i) => {
+        seg.classList.toggle('active', i === current);
+        seg.classList.toggle('done', i < current);
+        const bar = seg.querySelector('span');
+        if (i === current) bar.style.width = `${Math.min(100, progressPct)}%`;
+        else if (i > current) bar.style.width = '0%';
+      });
+      timerLabel.textContent = `${current + 1} / ${scenes.length}`;
+    }
+
+    function setPlaying(next) {
+      playing = next;
+      playIcon.classList.toggle('hidden', playing);
+      pauseIcon.classList.toggle('hidden', !playing);
+      if (playing) lastTick = performance.now();
+    }
+
+    function loop(now) {
+      if (playing) {
+        elapsed += now - lastTick;
+        if (elapsed >= DURATION_MS) {
+          elapsed = 0;
+          renderScene(current + 1, 0);
+        } else {
+          const bar = segs[current].querySelector('span');
+          bar.style.width = `${(elapsed / DURATION_MS) * 100}%`;
+        }
+      }
+      lastTick = now;
+      requestAnimationFrame(loop);
+    }
+
+    playPauseBtn.addEventListener('click', () => setPlaying(!playing));
+    segs.forEach((seg) => {
+      seg.addEventListener('click', () => {
+        elapsed = 0;
+        renderScene(Number(seg.dataset.goto), 0);
+        setPlaying(true);
+      });
+    });
+
+    const watchBtn = $('watchGuideBtn');
+    if (watchBtn) {
+      watchBtn.addEventListener('click', () => {
+        elapsed = 0;
+        renderScene(0, 0);
+        setPlaying(true);
+        $('walkthrough').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    }
+
+    renderScene(0, 0);
+    setPlaying(true);
+    requestAnimationFrame(loop);
+  }
+
   // Animated scan progression
   async function runScanAnimation(workPromise) {
     const form = $('analyzerForm');
@@ -826,23 +1412,23 @@ linkedin.com/in/saramansour
 
     form.classList.add('hidden');
     scan.classList.remove('hidden');
-    bar.style.width = '15%';
-    stepText.textContent = 'استخراج النص وفحص قابلية القراءة للـ ATS...';
+    bar.style.width = '18%';
+    stepText.textContent = 'استخراج النص وفحص الأعمدة وقابلية القراءة للـ ATS...';
 
     const t1 = setTimeout(() => {
-      bar.style.width = '50%';
-      stepText.textContent = 'فحص الأقسام الأساسية وبيانات التواصل...';
+      bar.style.width = '52%';
+      stepText.textContent = 'تحديد الأقسام والسطور وفحص بيانات التواصل...';
     }, 450);
 
     const t2 = setTimeout(() => {
-      bar.style.width = '82%';
-      stepText.textContent = 'تحليل الإنجازات ومطابقة الكلمات المفتاحية...';
-    }, 900);
+      bar.style.width = '84%';
+      stepText.textContent = 'تحليل الإنجازات والأخطاء اللغوية ومطابقة الكلمات...';
+    }, 920);
 
     try {
       const [result] = await Promise.all([
         workPromise,
-        new Promise((resolve) => setTimeout(resolve, 1300)),
+        new Promise((resolve) => setTimeout(resolve, 1350)),
       ]);
       bar.style.width = '100%';
       clearTimeout(t1);
@@ -859,7 +1445,6 @@ linkedin.com/in/saramansour
     }
   }
 
-  // UI Event Wiring
   function setMode(mode) {
     state.mode = mode;
     $('tabUpload').classList.toggle('active', mode === 'upload');
@@ -899,6 +1484,7 @@ linkedin.com/in/saramansour
   async function runSample(key) {
     const sample = SAMPLES[key];
     if (!sample) return;
+    trackEvent('sample_tried', `Sample CV: ${key}`);
     hideError();
     $('userName').value = sample.name;
     $('targetRole').value = sample.role;
@@ -919,18 +1505,18 @@ linkedin.com/in/saramansour
           targetRole: sample.role,
           jobDescription: sample.jd,
           userName: sample.name,
-          pageCount: key === 'weak' ? 1 : 1,
+          pageCount: 1,
+          multiColumnPages: 0,
         })
       )
     );
     renderReport(report);
   }
 
-  // Tabs
+  // Events
   $('tabUpload').addEventListener('click', () => setMode('upload'));
   $('tabPaste').addEventListener('click', () => setMode('paste'));
 
-  // Dropzone
   const dropzone = $('dropzone');
   dropzone.addEventListener('click', () => $('cvFile').click());
   dropzone.addEventListener('keydown', (e) => {
@@ -962,20 +1548,16 @@ linkedin.com/in/saramansour
 
   $('removeFileBtn').addEventListener('click', clearSelectedFile);
 
-  // JD Toggle
   $('toggleJdBtn').addEventListener('click', () => {
     const panel = $('jdPanel');
     const isOpen = !panel.classList.toggle('hidden');
     $('toggleJdBtn').setAttribute('aria-expanded', String(isOpen));
   });
 
-  // Samples
   document.querySelectorAll('.sample-link').forEach((btn) => {
     btn.addEventListener('click', () => runSample(btn.dataset.sample));
   });
-  $('trySampleBtnHero').addEventListener('click', () => runSample('strong'));
 
-  // Submit
   $('analyzerForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     hideError();
@@ -999,28 +1581,26 @@ linkedin.com/in/saramansour
           let rawText = '';
           let fileName = 'نص ملصوق';
           let pageCount = null;
+          let multiColumnPages = 0;
           if (state.mode === 'upload') {
             fileName = state.selectedFile.name;
             const extracted = await extractTextFromFile(state.selectedFile);
-            if (typeof extracted === 'string') {
-              rawText = extracted;
-            } else {
-              rawText = extracted.text;
-              pageCount = extracted.pageCount;
-            }
+            rawText = extracted.text;
+            pageCount = extracted.pageCount;
+            multiColumnPages = extracted.multiColumnPages || 0;
           } else {
             rawText = $('cvTextInput').value;
           }
-          return analyzeCV({ rawText, fileName, targetRole, jobDescription, userName, pageCount });
+          return analyzeCV({ rawText, fileName, targetRole, jobDescription, userName, pageCount, multiColumnPages });
         })()
       );
+      trackEvent('cv_analyzed', 'CV Analyzed');
       renderReport(report);
     } catch (err) {
       showError(err?.message || 'حدث خطأ أثناء قراءة الملف. جرّب لصق النص مباشرة أو رفع نسخة أخرى.');
     }
   });
 
-  // Findings filter tabs
   document.querySelectorAll('.f-tab').forEach((tab) => {
     tab.addEventListener('click', () => {
       if (!state.lastReport) return;
@@ -1034,15 +1614,15 @@ linkedin.com/in/saramansour
     });
   });
 
-  // WhatsApp message live preview / edit
   $('toggleWaPreviewBtn').addEventListener('click', () => {
     $('waPreviewBox').classList.toggle('hidden');
   });
   $('waMessageEditor').addEventListener('input', (e) => {
     updateWhatsAppHref(e.target.value);
   });
+  $('whatsappCta').addEventListener('click', () => trackEvent('whatsapp_click', 'WhatsApp Report Sent'));
+  $('expertDirectWaBtn')?.addEventListener('click', () => trackEvent('whatsapp_direct_click', 'WhatsApp Direct'));
 
-  // Copy phone
   $('copyPhoneBtn').addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(WHATSAPP_LOCAL);
@@ -1052,22 +1632,24 @@ linkedin.com/in/saramansour
     }
   });
 
-  // Copy summary report
   $('copyReportBtn').addEventListener('click', async () => {
     if (!state.lastReport) return;
-    const summary = buildWhatsAppMessage(state.lastReport).replace(/\n\nممكن تساعدني.*$/, '');
+    const summary = buildWhatsAppMessage(state.lastReport);
     try {
       await navigator.clipboard.writeText(summary);
-      showToast('تم نسخ ملخص التقرير بنجاح');
+      trackEvent('report_copied', 'Report Copied');
+      showToast('تم نسخ التقرير الكامل بنجاح');
     } catch {
-      showToast('تعذر النسخ التلقائي — يمكنك نسخه من معاينة الرسالة');
+      showToast('تعذر النسخ التلقائي — افتح معاينة التقرير وانسخه');
     }
   });
 
-  // Reset
   $('resetBtn').addEventListener('click', () => {
     $('resultsSection').classList.add('hidden');
     clearSelectedFile();
     $('analyzer').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
+
+  // Boot
+  initWalkthrough();
 })();
