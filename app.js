@@ -10,7 +10,7 @@
   // 1) GoatCounter مجاني: سجّل على goatcounter.com وحط رابط count بتاعك هنا
   // 2) Google Analytics 4: حط Measurement ID بتاعك زي 'G-XXXXXXXXXX'
   const ANALYTICS_CONFIG = {
-    goatCounterUrl: '',
+    goatCounterUrl: '', // بعد إنشاء حساب GoatCounter ضع هنا رابط العدّ مثل https://YOURCODE.goatcounter.com/count
     gaMeasurementId: '',
   };
 
@@ -223,6 +223,30 @@ linkedin.com/in/saramansour
   ];
 
   // Utility helpers
+  // Visitor counter: لا يعرض رقمًا افتراضيًا. يحتاج رابط GoatCounter الحقيقي.
+  function initVisitorCounter() {
+    const target = $('visitorCountValue');
+    const endpoint = ANALYTICS_CONFIG.goatCounterUrl;
+    if (!target || !endpoint || endpoint.includes('YOURCODE')) return;
+    const script = document.createElement('script');
+    script.src = 'https://gc.zgo.at/count.js';
+    script.async = true;
+    script.dataset.goatcounter = endpoint;
+    script.onload = () => {
+      if (window.goatcounter && typeof window.goatcounter.visit_count === 'function') {
+        window.goatcounter.visit_count({
+          append: '#visitorCountValue',
+          path: 'TOTAL',
+          type: 'html',
+          no_branding: true,
+          attr: { class: 'goatcounter-total' }
+        });
+      }
+    };
+    script.onerror = () => { target.textContent = 'العداد غير متاح مؤقتًا'; };
+    document.head.appendChild(script);
+  }
+
   function showToast(msg) {
     const el = $('toast');
     el.textContent = msg;
@@ -1705,5 +1729,6 @@ linkedin.com/in/saramansour
   });
 
   // Boot
+  initVisitorCounter();
   initWalkthrough();
 })();
