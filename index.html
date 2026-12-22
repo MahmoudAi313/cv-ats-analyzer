@@ -10,8 +10,9 @@
   <meta property="og:type" content="website" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=2.0" />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet" /></noscript>
+  <link rel="stylesheet" href="styles.css?v=2.1" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%230F766E'/><path d='M20 18h18l8 8v20a2 2 0 0 1-2 2H20a2 2 0 0 1-2-2V20a2 2 0 0 1 2-2z' fill='none' stroke='white' stroke-width='3.5' stroke-linejoin='round'/><path d='M24 35l5 5 11-11' fill='none' stroke='%235EEAD4' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/></svg>" />
 </head>
 <body>
@@ -493,9 +494,7 @@
 
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
-  <!-- Client-side document parsers -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js" defer></script>
-  <script src="app.js?v=2.0" defer></script>
+  <!-- Document parsers (pdf.js & mammoth.js) are lazy-loaded in app.js only when uploading PDF/DOCX -->
+  <script src="app.js?v=2.1" defer></script>
 </body>
 </html>

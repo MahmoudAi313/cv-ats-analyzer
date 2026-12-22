@@ -14,9 +14,39 @@
     gaMeasurementId: '',
   };
 
-  if (window.pdfjsLib) {
-    window.pdfjsLib.GlobalWorkerOptions.workerSrc =
-      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const PDFJS_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+  const PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const MAMMOTH_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js';
+  const scriptPromises = new Map();
+
+  function loadScriptOnce(src) {
+    if (scriptPromises.has(src)) return scriptPromises.get(src);
+    const p = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = src;
+      s.async = true;
+      s.onload = () => resolve();
+      s.onerror = () => {
+        scriptPromises.delete(src);
+        reject(new Error('تعذر تحميل أداة قراءة الملف. تأكد من الإنترنت أو جرّب لصق النص مباشرة.'));
+      };
+      document.head.appendChild(s);
+    });
+    scriptPromises.set(src, p);
+    return p;
+  }
+
+  async function ensurePdfJs() {
+    if (!window.pdfjsLib) await loadScriptOnce(PDFJS_CDN);
+    if (window.pdfjsLib) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
+    }
+    return window.pdfjsLib;
+  }
+
+  async function ensureMammoth() {
+    if (!window.mammoth) await loadScriptOnce(MAMMOTH_CDN);
+    return window.mammoth;
   }
 
   const $ = (id) => document.getElementById(id);
@@ -291,11 +321,12 @@ linkedin.com/in/saramansour
     }
 
     if (name.endsWith('.pdf')) {
-      if (!window.pdfjsLib) {
+      const pdfjsLib = await ensurePdfJs();
+      if (!pdfjsLib) {
         throw new Error('تعذر تحميل قارئ ملفات PDF. تأكد من اتصالك بالإنترنت أو جرّب تبويب "لصق النص مباشرة".');
       }
       const buffer = await file.arrayBuffer();
-      const pdf = await window.pdfjsLib.getDocument({ data: buffer }).promise;
+      const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
       const pages = [];
       let multiColumnPages = 0;
 
@@ -352,11 +383,12 @@ linkedin.com/in/saramansour
     }
 
     if (name.endsWith('.docx')) {
-      if (!window.mammoth) {
+      const mammoth = await ensureMammoth();
+      if (!mammoth) {
         throw new Error('تعذر تحميل قارئ ملفات DOCX. تأكد من اتصالك بالإنترنت أو جرّب تبويب "لصق النص مباشرة".');
       }
       const buffer = await file.arrayBuffer();
-      const result = await window.mammoth.extractRawText({ arrayBuffer: buffer });
+      const result = await mammoth.extractRawText({ arrayBuffer: buffer });
       return { text: result.value || '', pageCount: null, multiColumnPages: 0 };
     }
 
@@ -1364,19 +1396,22 @@ linkedin.com/in/saramansour
       if (playing) lastTick = performance.now();
     }
 
-    function loop(now) {
-      if (playing) {
-        elapsed += now - lastTick;
-        if (elapsed >= DURATION_MS) {
-          elapsed = 0;
-          renderScene(current + 1, 0);
-        } else {
-          const bar = segs[current].querySelector('span');
-          bar.style.width = `${(elapsed / DURATION_MS) * 100}%`;
-        }
+    const TICK_MS = 150;
+    function tick() {
+      if (!playing || document.hidden) {
+        lastTick = performance.now();
+        return;
       }
+      const now = performance.now();
+      elapsed += now - lastTick;
       lastTick = now;
-      requestAnimationFrame(loop);
+      if (elapsed >= DURATION_MS) {
+        elapsed = 0;
+        renderScene(current + 1, 0);
+      } else {
+        const bar = segs[current].querySelector('span');
+        bar.style.width = `${(elapsed / DURATION_MS) * 100}%`;
+      }
     }
 
     playPauseBtn.addEventListener('click', () => setPlaying(!playing));
@@ -1400,7 +1435,7 @@ linkedin.com/in/saramansour
 
     renderScene(0, 0);
     setPlaying(true);
-    requestAnimationFrame(loop);
+    setInterval(tick, TICK_MS);
   }
 
   // Animated scan progression
@@ -1473,6 +1508,10 @@ linkedin.com/in/saramansour
     $('selectedFileName').textContent = file.name;
     $('selectedFileSize').textContent = formatBytes(file.size);
     $('selectedFileCard').classList.remove('hidden');
+
+    // Warm only the needed parser silently while user reviews optional fields
+    if (ext === 'pdf') ensurePdfJs().catch(() => {});
+    else if (ext === 'docx') ensureMammoth().catch(() => {});
   }
 
   function clearSelectedFile() {
