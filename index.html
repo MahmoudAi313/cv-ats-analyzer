@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="styles.css?v=2.1" />
+  <link rel="stylesheet" href="styles.css?v=2.2" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%230F766E'/><path d='M20 18h18l8 8v20a2 2 0 0 1-2 2H20a2 2 0 0 1-2-2V20a2 2 0 0 1 2-2z' fill='none' stroke='white' stroke-width='3.5' stroke-linejoin='round'/><path d='M24 35l5 5 11-11' fill='none' stroke='%235EEAD4' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/></svg>" />
 </head>
 <body>
@@ -351,6 +351,7 @@
           <div>
             <p class="results-kicker" id="analyzedFileLabel">تقرير الفحص التفصيلي</p>
             <h2>نتيجة تحليل توافق الـ ATS</h2>
+            <p class="results-disclaimer">النتيجة مؤشر إرشادي مبني على فحوصات نصية وقواعد عامة، وليست محاكاة لنظام شركة بعينها أو ضماناً للقبول.</p>
           </div>
           <div class="results-top-actions">
             <button type="button" class="btn btn-outline" id="copyReportBtn">نسخ التقرير الكامل</button>
@@ -495,6 +496,6 @@
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
   <!-- Document parsers (pdf.js & mammoth.js) are lazy-loaded in app.js only when uploading PDF/DOCX -->
-  <script src="app.js?v=2.1" defer></script>
+  <script src="app.js?v=2.2" defer></script>
 </body>
 </html>

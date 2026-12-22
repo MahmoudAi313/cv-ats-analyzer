@@ -1988,3 +1988,13 @@ textarea:focus {
   }
 }
 
+
+
+/* v2.2: clear score disclaimer */
+.results-disclaimer {
+  margin: 7px 0 0;
+  max-width: 720px;
+  color: var(--ink-muted);
+  font-size: 0.82rem;
+  line-height: 1.65;
+}
