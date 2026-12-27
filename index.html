@@ -42,6 +42,7 @@
         <span class="brand-text">
           <strong>مسار CV</strong>
           <small>فحص توافق ATS بدقة</small>
+          <span class="brand-author">إعداد وتطوير: محمود إبراهيم</span>
         </span>
       </a>
 
@@ -52,7 +53,7 @@
           <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
             <path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.46 0 .09 5.37.09 11.97c0 2.11.55 4.17 1.6 5.98L0 24l6.23-1.63a11.93 11.93 0 0 0 5.83 1.49h.01c6.6 0 11.97-5.37 11.97-11.97 0-3.2-1.25-6.2-3.52-8.41ZM12.07 21.84h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.7.97.99-3.6-.24-.37a9.88 9.88 0 0 1-1.52-5.28c0-5.46 4.44-9.9 9.9-9.9 2.64 0 5.13 1.03 7 2.9a9.84 9.84 0 0 1 2.9 7c0 5.46-4.44 9.87-9.93 9.87Zm5.43-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.3 1.26.49 1.69.62.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35Z"/>
           </svg>
-          <span>تواصل مع أ. محمود</span>
+          <span>واتساب محمود</span>
         </a>
       </nav>
     </div>
@@ -246,8 +247,8 @@
     <section id="analyzer" class="analyzer-section">
       <div class="container">
         <div class="section-head">
-          <h2>ارفع سيرتك الذاتية وابدأ التحليل الدقيق</h2>
-          <p>يدعم ملفات PDF و DOCX و TXT، أو يمكنك لصق النص مباشرة.</p>
+          <h2>ابدأ بفحص سيرتك الذاتية مجانًا</h2>
+          <p>ارفع ملف PDF أو Word، أو الصق النص مباشرة. هتتعرف على نقاط القوة وأهم فرص التحسين قبل التقديم على الوظيفة.</p>
         </div>
 
         <div class="analyzer-shell">
@@ -295,8 +296,8 @@
             <!-- Optional fields -->
             <div class="optional-grid">
               <div class="field">
-                <label for="userName" class="field-label">اسمك <span class="opt">(اختياري — يُضاف في التقرير وواتساب)</span></label>
-                <input type="text" id="userName" placeholder="مثال: أحمد محمد" autocomplete="name" />
+                <label for="userName" class="field-label">الاسم الذي يظهر في تقريرك <span class="opt">(اختياري)</span></label>
+                <input type="text" id="userName" placeholder="اكتب اسمك كما تحب أن يظهر في التقرير" autocomplete="name" />
               </div>
               <div class="field">
                 <label for="targetRole" class="field-label">الوظيفة المستهدفة <span class="opt">(اختياري)</span></label>
@@ -307,7 +308,7 @@
             <div class="jd-toggle-wrap">
               <button type="button" class="text-toggle" id="toggleJdBtn" aria-expanded="false" aria-controls="jdPanel">
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                <span>إضافة وصف الوظيفة (Job Description) لمطابقة الكلمات المفتاحية بدقة أعلى</span>
+                <span>هل لديك إعلان الوظيفة؟ أضف وصفها لمطابقة الكلمات المفتاحية بشكل أفضل</span>
               </button>
               <div class="jd-panel hidden" id="jdPanel">
                 <label for="jobDescInput" class="field-label">الصق متطلبات أو وصف الوظيفة المستهدفة</label>
@@ -320,7 +321,7 @@
             <div class="form-footer">
               <button type="submit" class="btn btn-primary btn-lg" id="analyzeBtn">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-                <span>ابدأ التحليل التفصيلي الآن</span>
+                <span>حلّل سيرتي الذاتية الآن</span>
               </button>
               <div class="samples-bar">
                 <span>أو جرّب سريعاً:</span>
@@ -359,6 +360,7 @@
           <div>
             <p class="results-kicker" id="analyzedFileLabel">تقرير الفحص التفصيلي</p>
             <h2>نتيجة تحليل توافق الـ ATS</h2>
+            <p class="results-disclaimer">النتيجة مؤشر إرشادي مبني على فحوصات نصية وقواعد عامة، وليست محاكاة لنظام شركة بعينها أو ضماناً للقبول.</p>
           </div>
           <div class="results-top-actions">
             <button type="button" class="btn btn-outline" id="copyReportBtn">نسخ التقرير الكامل</button>
@@ -477,13 +479,60 @@
       </div>
     </section>
 
+    <!-- CV guidance and common mistakes -->
+    <section id="cv-guide" class="cv-guide-section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">دليل سريع قبل التقديم</span>
+          <h2>هنساعدك تكتب CV أوضح وأقوى</h2>
+          <p>السيرة الذاتية الجيدة مش مجرد شكل حلو؛ المهم إن خبرتك ومهاراتك تكون واضحة وسهلة القراءة لصاحب العمل وأنظمة الفرز.</p>
+        </div>
+        <div class="guide-grid">
+          <article class="guide-card">
+            <span class="guide-number">01</span>
+            <h3>ملخص مهني عام جدًا</h3>
+            <p>تجنب عبارات مثل «أبحث عن فرصة مناسبة» من غير ما توضح تخصصك أو خبرتك.</p>
+            <div class="guide-example"><strong>الأفضل:</strong> اكتب 2–4 سطور تلخص تخصصك وخبرتك وأبرز مهاراتك المرتبطة بالوظيفة.</div>
+          </article>
+          <article class="guide-card">
+            <span class="guide-number">02</span>
+            <h3>وصف الخبرة بدون إنجازات</h3>
+            <p>سرد المسؤوليات فقط لا يوضح حجم شغلك أو النتيجة اللي حققتها.</p>
+            <div class="guide-example"><strong>الأفضل:</strong> ابدأ بفعل واضح، وأضف أرقامًا أو نتائج حقيقية عندما تكون متاحة.</div>
+          </article>
+          <article class="guide-card">
+            <span class="guide-number">03</span>
+            <h3>تنسيق معقد أو أعمدة كثيرة</h3>
+            <p>الجداول والتصميم المزدحم والرموز قد تربك استخراج البيانات من بعض أنظمة ATS.</p>
+            <div class="guide-example"><strong>الأفضل:</strong> استخدم عناوين أقسام واضحة وتنسيقًا بسيطًا وتسلسلًا زمنيًا مفهومًا.</div>
+          </article>
+          <article class="guide-card">
+            <span class="guide-number">04</span>
+            <h3>مهارات لا تناسب الوظيفة</h3>
+            <p>قائمة طويلة من المهارات العامة لا تعوّض غياب المهارات المطلوبة في إعلان الوظيفة.</p>
+            <div class="guide-example"><strong>الأفضل:</strong> خصص المهارات والكلمات المفتاحية حسب الوظيفة، من غير إضافة خبرة غير حقيقية.</div>
+          </article>
+        </div>
+        <div class="guide-bottom-note">
+          <strong>ماذا يراجع مسار CV؟</strong>
+          <span>بيانات التواصل · وضوح الأقسام · الكلمات المفتاحية · الخبرات والإنجازات · المهارات · قابلية قراءة الملف.</span>
+        </div>
+      </div>
+    </section>
+
     <!-- Dedicated Expert Section -->
     <section id="expert-help" class="expert-section">
       <div class="container expert-inner">
         <div class="expert-copy">
           <p class="section-kicker">مراجعة بشرية متخصصة</p>
           <h2>الـ ATS خطوة أولى… لكن العين الخبيرة تصنع الفرق</h2>
-          <p>الأداة بتفحص لك البنية والكلمات المفتاحية وأماكن الأخطاء الشائعة، لكن لو حابب إعادة صياغة احترافية، إبراز إنجازاتك بشكل مقنع لمدير التوظيف، أو عمل CV متوافق مع ATS من الصفر، تواصل مباشرة مع <strong>أ. محمود إبراهيم</strong>.</p>
+          <p>الأداة بتفحص لك البنية والكلمات المفتاحية وأماكن الأخطاء الشائعة، لكن لو حابب إعادة صياغة احترافية، إبراز إنجازاتك بشكل مقنع لمدير التوظيف، أو عمل CV متوافق مع ATS من الصفر، تواصل مباشرة مع <strong>محمود إبراهيم</strong>.</p>
+          <ul class="service-points">
+            <li>إعداد CV عربي أو إنجليزي</li>
+            <li>صياغة الملخص المهني والخبرات والمهارات</li>
+            <li>تنسيق مناسب لأنظمة ATS</li>
+            <li>تسليم Word وPDF مع إمكانية التعديل</li>
+          </ul>
         </div>
         <div class="expert-card">
           <div class="expert-row">
@@ -509,6 +558,12 @@
     <div class="container footer-inner">
       <p>مسار CV — أداة مجانية لفحص توافق السيرة الذاتية مع أنظمة ATS</p>
       <p class="footer-note">جميع الفحوصات تتم داخل متصفحك مباشرة دون تخزين أو إرسال أي ملفات CV.</p>
+      <div class="visitor-counter" aria-live="polite">
+        <span class="visitor-icon" aria-hidden="true">↗</span>
+        <span class="visitor-label">إجمالي زيارات الموقع</span>
+        <div id="visitorCountValue" class="visitor-count-value">سيظهر العدد بعد تفعيل العداد</div>
+      </div>
+      <p class="footer-credit">مسار CV — أداة مستقلة لمساعدتك على تحسين سيرتك الذاتية، وليست تابعة لأي نظام توظيف.</p>
     </div>
   </footer>
 

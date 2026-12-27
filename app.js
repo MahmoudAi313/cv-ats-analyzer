@@ -10,7 +10,7 @@
   // 1) GoatCounter مجاني: سجّل على goatcounter.com وحط رابط count بتاعك هنا
   // 2) Google Analytics 4: حط Measurement ID بتاعك زي 'G-XXXXXXXXXX'
   const ANALYTICS_CONFIG = {
-    goatCounterUrl: '',
+    goatCounterUrl: '', // بعد إنشاء حساب GoatCounter ضع هنا رابط العدّ مثل https://YOURCODE.goatcounter.com/count
     gaMeasurementId: '',
   };
 
@@ -248,6 +248,30 @@ linkedin.com/in/saramansour
   const AR_PROBE_WORDS = ['خبرة','خبرات','مهارات','تعليم','التعليم','العملية','المهارات','نبذة','ملخص','بكالوريوس','جامعة','شركة','القاهرة','مصر','التوظيف','المبيعات','المحاسبة','التسويق','شهادات','دورات','مشاريع','التواصل','موظف','إدارة','الرواتب'];
 
   // Utility helpers
+  // Visitor counter: لا يعرض رقمًا افتراضيًا. يحتاج رابط GoatCounter الحقيقي.
+  function initVisitorCounter() {
+    const target = $('visitorCountValue');
+    const endpoint = ANALYTICS_CONFIG.goatCounterUrl;
+    if (!target || !endpoint || endpoint.includes('YOURCODE')) return;
+    const script = document.createElement('script');
+    script.src = 'https://gc.zgo.at/count.js';
+    script.async = true;
+    script.dataset.goatcounter = endpoint;
+    script.onload = () => {
+      if (window.goatcounter && typeof window.goatcounter.visit_count === 'function') {
+        window.goatcounter.visit_count({
+          append: '#visitorCountValue',
+          path: 'TOTAL',
+          type: 'html',
+          no_branding: true,
+          attr: { class: 'goatcounter-total' }
+        });
+      }
+    };
+    script.onerror = () => { target.textContent = 'العداد غير متاح مؤقتًا'; };
+    document.head.appendChild(script);
+  }
+
   function showToast(msg) {
     const el = $('toast');
     el.textContent = msg;
@@ -450,9 +474,15 @@ linkedin.com/in/saramansour
         }
 
         const sortedYs = [...lineBuckets.keys()].sort((a, b) => b - a);
-        const rebuiltLines = sortedYs.map((y) =>
-          lineBuckets.get(y).sort((a, b) => a.x - b.x).map((p) => p.str).join(' ')
-        );
+        const rebuiltLines = sortedYs.map((y) => {
+          const items = lineBuckets.get(y);
+          const lineText = items.map((p) => p.str).join(' ');
+          const arabicChars = (lineText.match(/[\u0600-\u06FF]/g) || []).length;
+          const latinChars = (lineText.match(/[a-zA-Z]/g) || []).length;
+          // Arabic lines are generally read right-to-left; English lines left-to-right.
+          items.sort((a, b) => arabicChars > latinChars ? b.x - a.x : a.x - b.x);
+          return items.map((p) => p.str).join(' ');
+        });
         pages.push(rebuiltLines.join('\n'));
       }
       return { text: pages.join('\n\n'), pageCount: pdf.numPages, multiColumnPages };
@@ -471,7 +501,7 @@ linkedin.com/in/saramansour
     throw new Error('صيغة الملف غير مدعومة حالياً. يرجى رفع ملف PDF أو DOCX أو TXT.');
   }
 
-  // Deep ATS Analyzer v2 (6 categories = 100 pts, exact line/section locations, quotes & fixes)
+  // Deep ATS Analyzer v2.2 (6 categories = 100 pts, exact line/section locations, quotes & fixes)
   function analyzeCV({ rawText, fileName, targetRole, jobDescription, userName, pageCount, multiColumnPages = 0 }) {
     const taggedLines = tagLinesWithSections(rawText);
     const nonEmptyLines = taggedLines.filter((l) => l.text.length > 0);
@@ -528,7 +558,7 @@ linkedin.com/in/saramansour
           impactPts: 2,
         });
       } else {
-        contactScore += 5;
+        contactScore += 7;
         addFinding({
           severity: 'pass',
           category: 'بيانات التواصل',
@@ -545,13 +575,13 @@ linkedin.com/in/saramansour
         title: 'لا يوجد بريد إلكتروني مقروء',
         detail: 'أنظمة الـ ATS تبحث عن الإيميل أولاً للتواصل معك. غيابه أو وضعه كصورة يضيع فرصتك.',
         fix: 'أضف إيميلاً رسمياً كنص عادي في أول سطرين أسفل اسمك (مثال: ahmed.ali@gmail.com).',
-        impactPts: 5,
+        impactPts: 7,
       });
     }
 
     if (phoneMatch) {
       const phoneLine = findLineMatching(phoneRe);
-      contactScore += 5;
+      contactScore += 7;
       addFinding({
         severity: 'pass',
         category: 'بيانات التواصل',
@@ -567,51 +597,57 @@ linkedin.com/in/saramansour
         title: 'رقم الهاتف غير مكتشف كنص',
         detail: 'إما إن الرقم ناقص أو مكتوب داخل أيقونة/صورة لا يستطيع نظام الـ ATS قراءتها.',
         fix: 'اكتب رقم الموبايل مباشرة كنص في أول السيرة (مثال: 010xxxxxxxx أو +20 10xxxxxxxx).',
-        impactPts: 5,
+        impactPts: 7,
       });
     }
 
+    // LinkedIn and portfolio are useful extras, not mandatory ATS requirements.
     if (hasLinkedIn) {
-      contactScore += 3;
       addFinding({
         severity: 'pass',
         category: 'بيانات التواصل',
         location: 'أعلى السيرة (Header)',
         title: 'حساب LinkedIn مضاف',
-        detail: 'وجود حساب LinkedIn يزيد من مصداقية السيرة الذاتية لدى شركات التوظيف.',
+        detail: 'إضافة رابط مهني مفيد لتسهيل الاطلاع على ملفك، لكنه ليس شرطاً عاماً لاجتياز ATS.',
       });
     } else {
       addFinding({
-        severity: 'warning',
+        severity: 'pass',
         category: 'بيانات التواصل',
         location: 'أعلى السيرة (Header)',
-        title: 'لا يوجد رابط LinkedIn',
-        detail: 'معظم مسؤولي التوظيف يزورون LinkedIn للتحقق من خبراتك وتوصياتك.',
-        fix: 'أضف رابط حسابك المختصر بجانب الإيميل والرقم (مثال: linkedin.com/in/your-name).',
-        impactPts: 3,
+        title: 'LinkedIn غير مضاف — لا توجد مشكلة أساسية',
+        detail: 'إضافة LinkedIn اختيارية وتعتمد على طبيعة الوظيفة والسوق المستهدف؛ لذلك لا تخصم نقاطاً من تقييمك.',
       });
     }
 
-    if (hasLocation || hasPortfolio) {
-      contactScore += 2;
-      if (hasPortfolio) {
-        addFinding({
-          severity: 'pass',
-          category: 'بيانات التواصل',
-          location: 'أعلى السيرة (Header)',
-          title: 'رابط أعمال / GitHub مضاف',
-          detail: 'ميزة قوية تثبت مهارتك عملياً قبل المقابلة.',
-        });
-      }
+    if (hasPortfolio) {
+      addFinding({
+        severity: 'pass',
+        category: 'بيانات التواصل',
+        location: 'أعلى السيرة (Header)',
+        title: 'رابط أعمال أو ملف مهني مضاف',
+        detail: 'الرابط مفيد خصوصاً للوظائف التقنية والإبداعية، وتختلف أهميته حسب التخصص.',
+      });
+    }
+
+    if (hasLocation) {
+      contactScore += 1;
+      addFinding({
+        severity: 'pass',
+        category: 'بيانات التواصل',
+        location: 'أعلى السيرة (Header)',
+        title: 'الموقع الجغرافي مذكور',
+        detail: 'ذكر المدينة والدولة يساعد عند وجود متطلبات موقع أو حضور إلى مقر العمل.',
+      });
     } else {
       addFinding({
         severity: 'warning',
         category: 'بيانات التواصل',
         location: 'أعلى السيرة (Header)',
-        title: 'المدينة والدولة غير مذكورين',
-        detail: 'بعض أنظمة الـ ATS تفلتر المتقدمين حسب الموقع الجغرافي للوظيفة.',
-        fix: 'أضف المدينة والدولة بجانب رقمك (مثال: القاهرة، مصر).',
-        impactPts: 2,
+        title: 'الموقع الجغرافي غير مذكور',
+        detail: 'ذكر المدينة والدولة قد يفيد في الوظائف التي تتطلب الحضور أو التواجد في نطاق جغرافي محدد، لكنه ليس مطلوباً في كل الوظائف.',
+        fix: 'يمكنك إضافة المدينة والدولة إذا كانت ذات صلة بالوظيفة (مثال: الإسكندرية، مصر).',
+        impactPts: 1,
       });
     }
     contactScore = Math.min(15, contactScore);
@@ -1169,10 +1205,10 @@ linkedin.com/in/saramansour
     if (totalScore >= 85) {
       tier = {
         class: 'tier-good',
-        badge: 'ممتاز وجاهز للـ ATS',
+        badge: 'نتيجة مرتفعة — راجع التفاصيل',
         color: '#0d9488',
-        title: 'سيرتك الذاتية قوية جداً ومؤهلة للقبول المبدئي',
-        desc: 'النسخة دي منظمة وواضحة جداً وتجتاز معظم معايير الفرز الآلي. راجع الملاحظات الصغيرة تحت للوصول للكمال.',
+        title: 'السيرة الذاتية تحقق نتيجة مرتفعة في الفحوصات الأساسية',
+        desc: 'النسخة دي حققت نتيجة مرتفعة وفق الفحوصات المتاحة. راجع الملاحظات، وتذكّر أن أنظمة ATS تختلف من شركة لأخرى ولا تضمن هذه النتيجة اجتياز نظام بعينه.',
         urgent: false,
         referralLabel: 'خطوة إضافية للتميز',
         referralTitle: 'عايز لمسة خبير تخلّي الـ CV يخطف عين مسؤول التوظيف؟',
@@ -1202,10 +1238,10 @@ linkedin.com/in/saramansour
     } else {
       tier = {
         class: 'tier-bad',
-        badge: 'غير متوافق حالياً مع ATS',
+        badge: 'يحتاج مراجعة وتحسين',
         color: '#dc2626',
-        title: 'تنبيه: النسخة الحالية غالباً هتُستبعد من أنظمة الفرز',
-        desc: 'في أخطاء أساسية محددة بالأسفل تمنع قبول الـ CV. الأفضل تعديله قبل التقديم على أي وظيفة.',
+        title: 'السيرة الذاتية تحتاج إلى تحسينات أساسية',
+        desc: 'رُصدت مشكلات قد تؤثر في قراءة السيرة أو وضوحها. أصلحها قبل التقديم، مع العلم أن قرار الفرز يعتمد على نظام الشركة ومتطلبات الوظيفة.',
         urgent: true,
         referralLabel: 'مساعدة سريعة موصى بها',
         referralTitle: 'متقلقش! ابعت التقرير المفصل لأ. محمود إبراهيم وهيساعدك تعدله',
@@ -1764,6 +1800,9 @@ linkedin.com/in/saramansour
             rawText = extracted.text;
             pageCount = extracted.pageCount;
             multiColumnPages = extracted.multiColumnPages || 0;
+            if (!rawText || rawText.replace(/\s/g, '').length < 25) {
+              throw new Error('لم نتمكن من استخراج نص كافٍ من الملف. قد يكون PDF عبارة عن صور ممسوحة ضوئياً أو محمياً. جرّب نسخة PDF نصية أو الصق محتوى السيرة مباشرة.');
+            }
           } else {
             rawText = $('cvTextInput').value;
           }
@@ -1846,5 +1885,6 @@ linkedin.com/in/saramansour
   });
 
   // Boot
+  initVisitorCounter();
   initWalkthrough();
 })();

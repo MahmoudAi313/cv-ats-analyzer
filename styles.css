@@ -100,6 +100,7 @@ button, input, textarea {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
 }
 
 .brand-mark {
@@ -150,6 +151,7 @@ button, input, textarea {
   display: inline-flex;
   align-items: center;
   gap: 7px;
+  white-space: nowrap;
   padding: 8px 14px;
   border-radius: 999px;
   background: var(--wa-soft);
@@ -1260,7 +1262,8 @@ textarea:focus {
 }
 
 .section-kicker {
-  margin: 0 0 6px;
+  display: inline-block;
+  margin: 0 0 8px;
   font-size: 0.84rem;
   font-weight: 800;
   color: var(--brand);
@@ -1937,3 +1940,53 @@ textarea:focus {
   }
 }
 
+
+
+/* v2.2: clear score disclaimer */
+.results-disclaimer {
+  margin: 7px 0 0;
+  max-width: 720px;
+  color: var(--ink-muted);
+  font-size: 0.82rem;
+  line-height: 1.65;
+}
+
+
+/* v2.3 — Brand polish, CV guide and visitor counter */
+.brand-author { margin-top: 3px; color: var(--brand); font-size: .68rem; font-weight: 700; }
+.cv-guide-section { padding: 64px 0; background: #fff; border-block: 1px solid var(--line); }
+.cv-guide-section .section-head { max-width: 760px; margin: 0 auto 28px; text-align: center; }
+.guide-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.guide-card { position: relative; padding: 22px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: var(--shadow-sm); }
+.guide-number { display: inline-grid; place-items: center; width: 34px; height: 34px; margin-bottom: 12px; border-radius: 11px; background: var(--wa-soft); color: var(--brand); font-size: .78rem; font-weight: 800; }
+.guide-card h3 { margin: 0 0 8px; font-size: 1.05rem; }
+.guide-card p { margin: 0 0 14px; color: var(--ink-secondary); line-height: 1.8; font-size: .9rem; }
+.guide-example { padding: 11px 13px; border-radius: 11px; background: #fff; color: var(--ink-secondary); font-size: .86rem; line-height: 1.8; }
+.guide-example strong { color: var(--brand); }
+.guide-bottom-note { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-top: 18px; padding: 16px 18px; border: 1px solid #b7e4dc; border-radius: 14px; background: #f0fdfa; color: var(--ink-secondary); font-size: .88rem; line-height: 1.8; }
+.guide-bottom-note strong { color: var(--brand); }
+.visitor-counter { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin: 18px auto 4px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink-secondary); box-shadow: var(--shadow-sm); }
+.visitor-icon { display: grid; place-items: center; width: 25px; height: 25px; border-radius: 50%; background: var(--wa-soft); color: var(--brand); font-weight: 900; }
+.visitor-label { font-size: .82rem; }
+.visitor-counter strong { color: var(--brand); font-size: .88rem; }
+.footer-credit { margin-top: 12px !important; font-size: .74rem; opacity: .8; }
+@media (max-width: 640px) {
+  .header-inner { min-height: 62px; gap: 8px; }
+  .brand { gap: 8px; }
+  .brand-mark { width: 36px; height: 36px; flex: 0 0 36px; }
+  .brand-text strong { font-size: .94rem; }
+  .brand-text small { font-size: .68rem; }
+  .brand-author { font-size: .61rem; }
+  .nav-cta { padding: 8px 10px; gap: 5px; font-size: .76rem; }
+  .guide-grid { grid-template-columns: 1fr; }
+  .cv-guide-section { padding: 44px 0; }
+  .visitor-counter { border-radius: 16px; }
+}
+
+.visitor-count-value { color: var(--brand); font-size: .88rem; font-weight: 800; }
+.visitor-count-value > div { display: inline !important; border: 0 !important; padding: 0 !important; margin: 0 !important; background: transparent !important; color: inherit !important; font: inherit !important; }
+
+.service-points { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 14px; margin: 18px 0 0; padding: 0; list-style: none; }
+.service-points li { position: relative; padding-inline-start: 22px; color: var(--ink-secondary); font-size: .88rem; line-height: 1.7; }
+.service-points li::before { content: '✓'; position: absolute; inset-inline-start: 0; color: var(--brand); font-weight: 900; }
+@media (max-width: 640px) { .service-points { grid-template-columns: 1fr; } }
