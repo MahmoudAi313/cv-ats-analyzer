@@ -5,14 +5,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>مسار CV | فاحص توافق السيرة الذاتية ATS — مع أ. محمود إبراهيم</title>
   <meta name="description" content="ارفع سيرتك الذاتية (PDF أو DOCX) واحصل على تحليل دقيق ومجاني لتوافقها مع أنظمة الفرز الآلي ATS مع تحديد مكان كل خطأ وطريقة تصحيحه، وإمكانية إرسال التقرير مباشرة عبر واتساب لأ. محمود إبراهيم." />
+  <link rel="canonical" href="https://mahmoudai313.github.io/cv-ats-analyzer/" />
   <meta property="og:title" content="مسار CV | فاحص توافق السيرة الذاتية ATS" />
-  <meta property="og:description" content="تحليل دقيق ومجاني داخل متصفحك يحدد مكان كل خطأ في الـ CV مع شرح تفاعلي وتواصل مباشر عبر واتساب." />
+  <meta property="og:description" content="تحليل دقيق لسوق العمل المصري داخل متصفحك يحدد مكان كل خطأ في الـ CV وطريقة تصحيحه مع تواصل مباشر عبر واتساب." />
   <meta property="og:type" content="website" />
+  <meta property="og:locale" content="ar_EG" />
+  <meta property="og:url" content="https://mahmoudai313.github.io/cv-ats-analyzer/" />
+  <meta property="og:image" content="https://mahmoudai313.github.io/cv-ats-analyzer/og-preview.jpg" />
+  <meta property="og:image:secure_url" content="https://mahmoudai313.github.io/cv-ats-analyzer/og-preview.jpg" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="مسار CV — فاحص توافق السيرة الذاتية مع أنظمة ATS" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="مسار CV | فاحص توافق السيرة الذاتية ATS" />
+  <meta name="twitter:description" content="افحص سيرتك الذاتية مجاناً واعرف مكان كل خطأ وطريقة تصحيحه — خصوصية كاملة 100%." />
+  <meta name="twitter:image" content="https://mahmoudai313.github.io/cv-ats-analyzer/og-preview.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="styles.css?v=2.1" />
+  <link rel="stylesheet" href="styles.css?v=3.0" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%230F766E'/><path d='M20 18h18l8 8v20a2 2 0 0 1-2 2H20a2 2 0 0 1-2-2V20a2 2 0 0 1 2-2z' fill='none' stroke='white' stroke-width='3.5' stroke-linejoin='round'/><path d='M24 35l5 5 11-11' fill='none' stroke='%235EEAD4' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/></svg>" />
 </head>
 <body>
@@ -83,11 +96,6 @@
               <span>أمثلة قبل/بعد وتصحيح فوري</span>
             </li>
           </ul>
-
-          <div class="live-stats-pill hidden" id="liveStatsBanner" aria-live="polite">
-            <span class="live-dot" aria-hidden="true"></span>
-            <span id="liveStatsText"></span>
-          </div>
         </div>
 
         <aside class="hero-preview" aria-label="نموذج توضيحي لنتيجة الفحص">
@@ -358,6 +366,18 @@
           </div>
         </div>
 
+        <!-- Arabic / PDF text integrity alert (shown only when reversed, spaced, or corrupted text is detected) -->
+        <div class="integrity-banner hidden" id="textIntegrityBanner" role="alert">
+          <div class="integrity-body">
+            <strong id="integrityTitle">تنبيه في قراءة نص الملف</strong>
+            <p id="integrityDesc"></p>
+          </div>
+          <div class="integrity-actions">
+            <button type="button" class="btn btn-outline hidden" id="fixReversedBtn">إعادة الفحص بعد عكس الحروف</button>
+            <button type="button" class="btn btn-ghost" id="switchToPasteBtn">لصق النص يدوياً</button>
+          </div>
+        </div>
+
         <!-- Summary Hero -->
         <div class="score-summary">
           <div class="gauge-wrap">
@@ -495,6 +515,6 @@
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
   <!-- Document parsers (pdf.js & mammoth.js) are lazy-loaded in app.js only when uploading PDF/DOCX -->
-  <script src="app.js?v=2.1" defer></script>
+  <script src="app.js?v=3.0" defer></script>
 </body>
 </html>

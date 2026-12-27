@@ -55,7 +55,7 @@
     mode: 'upload',
     selectedFile: null,
     lastReport: null,
-    activeFilter: 'all',
+    lastInputContext: null,
   };
 
   // Anonymous analytics tracker (NEVER sends CV text, names, or contact info)
@@ -203,24 +203,49 @@ linkedin.com/in/saramansour
     { re: /\bteam\s*player\b/i, label: 'team player', fix: 'بدل "team player" اكتب مثال تعاون: "Collaborated with a 6-member team to deliver..."' },
     { re: /\bdone some\b|\bdid some\b/i, label: 'done some', fix: 'عبارة ضعيفة جداً — استبدلها بـ "Prepared / Created / Maintained" مع عدد أو نتيجة' },
     { re: /\bhelped\b/i, label: 'helped', fix: 'بدل "helped" استخدم فعل أدق مثل "Assisted / Supported / Resolved" مع النتيجة' },
-    { re: /العمل تحت الضغط/, label: 'العمل تحت الضغط', fix: 'عبارة مستهلكة — استبدلها بمثال حقيقي: "إدارة أكثر من 40 طلب يومياً بدقة 98%"' },
+    { re: /العمل تحت الضغط|تحمل ضغط العمل/, label: 'العمل تحت الضغط / تحمل ضغط العمل', fix: 'عبارة مستهلكة جداً في السوق المصري — استبدلها بمثال حقيقي: "إدارة أكثر من 40 طلب يومياً بدقة 98%"' },
     { re: /باحث عن عمل/, label: 'باحث عن عمل', fix: 'اكتب نبذة مهنية تحدد تخصصك وقيمتك للشركة بدل "باحث عن عمل"' },
     { re: /مسؤول عن/, label: 'مسؤول عن', fix: 'بدل "مسؤول عن" ابدأ بفعل إنجاز: "أدرت / نفذت / حققت..." مع رقم واضح' },
     { re: /شخص طموح/, label: 'شخص طموح', fix: 'استبدلها بهدف مهني محدد أو إنجاز عملي يوضح طموحك' },
+    { re: /العمل ضمن فريق|روح الفريق/, label: 'العمل ضمن فريق / روح الفريق', fix: 'اذكر موقف تعاون فعلي وحجم الفريق والنتيجة بدلاً من الجملة العامة' },
+    { re: /سريع التعلم/, label: 'سريع التعلم', fix: 'اذكر أداة أو كورس أو برنامج تعلمته وطبقته فعلياً في الشغل أو مشروع التخرج' },
+    { re: /أجيد التعامل مع الكمبيوتر|استخدام النت|ممتاز في استخدام النت/, label: 'أجيد التعامل مع الكمبيوتر / النت', fix: 'معلومة بديهية اليوم — استبدلها بمهارات محددة مثل Excel (Pivot Tables, VLOOKUP) أو Google Workspace' },
+    { re: /أرغب في العمل لديكم|سأكون إضافة لفريقكم|براتب مجزي/, label: 'أرغب في العمل لديكم / براتب مجزي', fix: 'احذف عبارات الاستجداء أو طلب الراتب من الـ CV وركّز على ما ستضيفه للشركة' },
   ];
 
+  // Egyptian + regional job market skills dictionary (deduplicated)
   const GENERAL_SKILLS = [
-    'excel','word','powerpoint','office','sql','python','javascript','typescript','react','node.js','node','java','c#','c++','php','laravel',
-    'html','css','tailwind','git','github','figma','photoshop','illustrator','premiere','after effects','canva','autocad','revit','solidworks',
-    'sap','erp','odoo','crm','salesforce','hubspot','power bi','tableau','looker','google analytics','seo','sem','google ads','meta ads',
-    'social media','content writing','copywriting','digital marketing','marketing','sales','cold calling','lead generation','negotiation',
-    'communication','leadership','project management','agile','scrum','jira','customer service','zendesk','supply chain','logistics','procurement',
-    'hr','recruitment','talent acquisition','payroll','onboarding','performance appraisal','accounting','bookkeeping','taxation','finance',
-    'budgeting','auditing','quickbooks','data analysis','reporting','english','rest api','aws','azure','docker','kubernetes','unit testing','qa',
-    'التوظيف','المبيعات','التسويق','التسويق الإلكتروني','المحاسبة','المالية','الضرائب','المراجعة','خدمة العملاء','إدارة المشاريع',
-    'تحليل البيانات','شؤون العاملين','الرواتب','التأمينات','التواصل','التفاوض','التدريب','قانون العمل','المقابلات','تصميم','برمجة',
-    'تقارير مالية','موارد بشرية','إدارة فرق','مشتريات','سلاسل الإمداد','اللوجستيات','تقييم الأداء','خدمة عملاء','مبيعات',
+    // Office & Data
+    'excel','pivot table','vlookup','xlookup','word','powerpoint','office','google sheets','power bi','tableau','looker','data analysis','sql','postgresql','mysql','mongodb','reporting',
+    // Accounting, Finance & Egyptian Tax
+    'accounting','bookkeeping','taxation','finance','budgeting','auditing','cost accounting','quickbooks','peachtree','sage','odoo','sap','erp','cma','acca','ifrs','socpa',
+    'المحاسبة','المالية','القيود اليومية','شجرة الحسابات','القوائم المالية','ميزان المراجعة','الفاتورة الإلكترونية','الإيصال الإلكتروني','بوابة الضرائب','ضريبة القيمة المضافة','كسب العمل','الخصم والتحصيل','التسويات البنكية','المراجعة الداخلية','التكاليف','الخزينة','العهد','الضرائب','تقارير مالية',
+    // HR & Admin (Egypt)
+    'hr','recruitment','talent acquisition','payroll','onboarding','performance appraisal','employee relations','kpis','okrs','admin','office management',
+    'موارد بشرية','التوظيف','استقطاب الكفاءات','شؤون العاملين','كعب العمل','مسوغات التعيين','التأمينات الاجتماعية','استمارة 1','استمارة 6','الرواتب','قانون العمل المصري','تقييم الأداء','التدريب والتطوير','المقابلات','سكرتارية','أرشفة','إدارة المكاتب',
+    // Sales, Telesales, Real Estate, Medical Rep & Call Center
+    'sales','telesales','cold calling','lead generation','closing deals','account management','b2b','b2c','negotiation','crm','salesforce','hubspot','real estate','medical rep','customer service','customer support','technical support','call center','bpo','zendesk',
+    'المبيعات','التارجت','تيليسيلز','تلي سيلز','مبيعات خارجية','مبيعات داخلية','عقارات','مندوب دعاية','صيدليات','كول سنتر','خدمة العملاء','التفاوض','التواصل','إدارة فرق',
+    // Digital Marketing, Content, E-commerce & Creative
+    'digital marketing','marketing','media buying','meta ads','facebook ads','instagram ads','tiktok ads','snapchat ads','google ads','google analytics','ga4','seo','sem','social media','content writing','copywriting','moderation','shopify','woocommerce','salla','zid',
+    'figma','ui/ux','photoshop','illustrator','premiere','after effects','capcut','canva',
+    'التسويق','التسويق الإلكتروني','ميديا باير','مودريشن','كتابة المحتوى','إدارة الصفحات','تحليل المنافسين','تصميم جرافيك','مونتاج',
+    // Engineering, Contracting & Quality (Egypt)
+    'autocad','revit','bim','primavera','ms project','etabs','sap2000','safe','civil 3d','navisworks','solidworks','matlab','plc','scada','qa/qc','hse','iso','lean','six sigma',
+    'مكتب فني','تنفيذ مواقع','حصر كميات','مستخلصات','مقاولات','جودة','سلامة وصحة مهنية','إدارة المشاريع',
+    // Tech & Software
+    'python','django','fastapi','javascript','typescript','react','next.js','node.js','java','spring boot','c#','.net','c++','php','laravel','flutter','dart','html','css','tailwind','git','github','rest api','aws','azure','docker','kubernetes','agile','scrum','jira','testing','selenium','cypress','qa',
+    'برمجة',
+    // Supply Chain, Logistics, Healthcare, Legal & Languages
+    'supply chain','logistics','procurement','inventory','import','export','customs clearance','english','french','german',
+    'مشتريات','تخليص جمركي','شحن دولي','استيراد وتصدير','سلاسل الإمداد','تخطيط الإنتاج','إدارة المخازن','اللوجستيات','صيدلة','تمريض','شؤون قانونية','صياغة عقود','محاماة','تدريس','ترجمة','تدقيق لغوي',
   ];
+
+  // Egyptian governorates, Greater Cairo hubs, and Gulf remote markets
+  const EGYPT_LOCATION_RE = /(cairo|new cairo|fifth settlement|nasr city|maadi|heliopolis|dokki|mohandessin|shubra|helwan|6th of october|october|sheikh zayed|zayed|giza|alexandria|mansoura|tanta|zagazig|ismailia|port said|suez|beni suef|faiyum|fayoum|minya|assiut|sohag|qena|luxor|aswan|hurghada|sharm|damietta|kafr el sheikh|damanhur|shibin|banha|obour|badr|10th of ramadan|sadat|smart village|egypt|riyadh|jeddah|dubai|abu dhabi|doha|kuwait|القاهرة|القاهرة الجديدة|التجمع|مدينة نصر|المعادي|مصر الجديدة|المهندسين|الدقي|شبرا|حلوان|أكتوبر|الشيخ زايد|العاصمة الإدارية|القرية الذكية|العاشر من رمضان|العبور|بدر|السادات|الجيزة|الإسكندرية|الاسكندرية|مصر|المنصورة|طنطا|الزقازيق|الإسماعيلية|الاسماعيلية|بورسعيد|السويس|بني سويف|الفيوم|المنيا|أسيوط|اسيوط|سوهاج|قنا|الأقصر|اسوان|أسوان|الغردقة|شرم الشيخ|دمياط|كفر الشيخ|دمنهور|شبين الكوم|بنها|الرياض|جدة|دبي|أبوظبي|الدوحة|الكويت)/i;
+
+  // Normal Arabic CV indicator keywords for reversed-text detection
+  const AR_PROBE_WORDS = ['خبرة','خبرات','مهارات','تعليم','التعليم','العملية','المهارات','نبذة','ملخص','بكالوريوس','جامعة','شركة','القاهرة','مصر','التوظيف','المبيعات','المحاسبة','التسويق','شهادات','دورات','مشاريع','التواصل','موظف','إدارة','الرواتب'];
 
   // Utility helpers
   function showToast(msg) {
@@ -268,6 +293,57 @@ linkedin.com/in/saramansour
       .replace(/[ \t]+/g, ' ')
       .replace(/\n{3,}/g, '\n\n')
       .trim();
+  }
+
+  // Reverse only Arabic character sequences per line so English words & numbers stay untouched
+  function reverseArabicRuns(rawText) {
+    return rawText
+      .split('\n')
+      .map((line) => line.replace(/[\u0600-\u06FF]+/g, (seg) => [...seg].reverse().join('')))
+      .join('\n');
+  }
+
+  // Detect common PDF Arabic text extraction failures (reversed, spaced/isolated letters, corrupted CMap)
+  function inspectArabicTextIntegrity(rawText) {
+    const replacementCount = (rawText.match(/\uFFFD/g) || []).length;
+    if (replacementCount >= 4) {
+      return {
+        issue: 'corrupted',
+        title: 'تنبيه: حروف غير مفهومة داخل ملف الـ PDF (خط تالف)',
+        desc: `تم رصد ${replacementCount} رمز تالف أثناء استخراج النص. ده معناه إن خط الملف بيطلع مشفر في أنظمة الـ ATS — الأفضل تصديره من Word أو Google Docs أو لصق النص يدوياً.`,
+      };
+    }
+
+    const arChars = (rawText.match(/[\u0600-\u06FF]/g) || []).length;
+    if (arChars < 20) return null;
+
+    // 1. Check for disconnected/spaced Arabic letters (e.g. "ا ل خ ب ر ة")
+    const spacedMatches = rawText.match(/(?:[\u0600-\u06FF][ \t]+){4,}[\u0600-\u06FF]/g) || [];
+    if (spacedMatches.length >= 2 || (spacedMatches[0] && spacedMatches[0].replace(/[ \t]+/g, '').length >= 8)) {
+      return {
+        issue: 'spaced',
+        title: 'تنبيه: الحروف العربية مفككة ومتباعدة في الملف',
+        desc: 'تم استخراج الحروف العربية منفصلة بمسافات (مشكلة مشهورة في PDF المصممة على Canva أو Illustrator). أغلب أنظمة الـ ATS مش هتقرأ الكلمات صح — الأفضل إعادة تصديره من Word أو لصق النص يدوياً.',
+      };
+    }
+
+    // 2. Check for reversed Arabic words (e.g. "ةريبخ" instead of "خبرة")
+    let normalHits = 0;
+    let reversedHits = 0;
+    for (const w of AR_PROBE_WORDS) {
+      if (rawText.includes(w)) normalHits++;
+      const rev = [...w].reverse().join('');
+      if (rev !== w && rawText.includes(rev)) reversedHits++;
+    }
+    if (reversedHits >= 2 && reversedHits > normalHits) {
+      return {
+        issue: 'reversed',
+        title: 'تنبيه: النص العربي مستخرج معكوساً من ملف الـ PDF',
+        desc: `رصدنا كلمات عربية معكوسة (${reversedHits} كلمة) — ده بيحصل غالباً في بعض ملفات PDF العربية. اضغط الزر ده عشان نعكس الحروف ونعيد التحليل بدقة، مع توصية بإعادة تصدير الملف من Word للـ ATS.`,
+      };
+    }
+
+    return null;
   }
 
   function tokenizeKeywords(text) {
@@ -420,7 +496,20 @@ linkedin.com/in/saramansour
     const phoneMatch = text.match(phoneRe);
     const hasLinkedIn = /linkedin\.com|لينكد\s*إن|linkedin/i.test(text);
     const hasPortfolio = /github\.com|behance\.net|dribbble\.com|portfolio|gitlab\.com/i.test(text);
-    const hasLocation = /(cairo|giza|alexandria|egypt|mansoura|tanta|zagazig|riyadh|dubai|jeddah|القاهرة|الجيزة|الإسكندرية|الاسكندرية|مصر|المنصورة|طنطا|الزقازيق|الرياض|دبي|جدة|أكتوبر|المعادي)/i.test(text);
+    const textIntegrity = inspectArabicTextIntegrity(rawText);
+    if (textIntegrity) {
+      addFinding({
+        severity: 'critical',
+        category: 'قابلية القراءة والتنسيق',
+        location: 'استخراج النص العربي',
+        title: textIntegrity.title,
+        detail: textIntegrity.desc,
+        fix: 'لأفضل توافق مع أنظمة الـ ATS في مصر، احفظ الـ CV من Word أو Google Docs بصيغة PDF نصي أو DOCX.',
+        impactPts: 8,
+      });
+    }
+
+    const hasLocation = EGYPT_LOCATION_RE.test(text);
 
     if (emailMatch) {
       const emailLine = findLineMatching(emailRe);
@@ -530,9 +619,9 @@ linkedin.com/in/saramansour
     // --- 2. Essential Sections (18 pts) ---
     let sectionsScore = 0;
     const sectionChecks = [
-      { label: 'الملخص المهني / النبذة', re: /\b(summary|objective|profile|about me|career summary)\b|نبذة|ملخص|الهدف الوظيفي|عني/i, pts: 4, critical: false, fix: 'أضف 2–3 سطور في بداية السيرة توضح مسماك، عدد سنوات خبرتك، وأهم إنجاز أو تخصص.' },
-      { label: 'الخبرات العملية', re: /\b(experience|work history|employment|career history|internships?)\b|الخبرة|الخبرات|العملية|التاريخ الوظيفي|التدريب العملي/i, pts: 5, critical: true, fix: 'استخدم عنواناً واضحاً مثل "Work Experience" أو "الخبرات العملية" واكتب كل وظيفة مع الشركة والتاريخ والنقاط.' },
-      { label: 'التعليم والمؤهل الدراسي', re: /\b(education|academic|university|faculty|bachelor|b\.sc|m\.sc|degree|graduat)\b|التعليم|المؤهل|الجامعة|كلية|بكالوريوس|ليسانس|معهد/i, pts: 4, critical: true, fix: 'أضف قسم "Education" أو "التعليم" فيه: الدرجة، التخصص، الجامعة، وسنة التخرج.' },
+      { label: 'الملخص المهني / النبذة', re: /\b(summary|objective|profile|about me|career summary)\b|نبذة|ملخص|الهدف الوظيفي|عني/i, pts: 4, critical: false, fix: 'أضف 2–3 سطور في بداية السيرة توضح مسماك، عدد سنوات خبرتك (أو كونك حديث التخرج)، وأهم تخصص أو إنجاز.' },
+      { label: 'الخبرات العملية', re: /\b(experience|work history|employment|career history|internships?|fresh grad|graduation project|student activit|iti|nti|depi|alx)\b|الخبرة|الخبرات|العملية|التاريخ الوظيفي|التدريب العملي|تدريب صيفي|مشروع التخرج|مشروع تخرج|أنشطة طلابية|حديث التخرج/i, pts: 5, critical: true, fix: 'استخدم عنواناً واضحاً مثل "Work Experience" أو "الخبرات العملية". ولو حديث التخرج أضف التدريبات الصيفية ومشروع التخرج والأنشطة الطلابية أو منح ITI/NTI/DEPI.' },
+      { label: 'التعليم والمؤهل الدراسي', re: /\b(education|academic|university|faculty|bachelor|b\.sc|m\.sc|degree|graduat|auc|guc|bue|aast|must|miu|msa|zewail|ejust)\b|التعليم|المؤهل|الجامعة|جامعة|كلية|بكالوريوس|ليسانس|معهد عالي|معهد|دبلوم|تقدير/i, pts: 4, critical: true, fix: 'أضف قسم "Education" أو "التعليم" فيه: الدرجة، الكلية/الجامعة، سنة التخرج، والتقدير (لو جيد جداً أو امتياز).' },
       { label: 'المهارات', re: /\b(skills|technical skills|core competencies|expertise|proficiencies)\b|المهارات|الكفاءات|المهارات التقنية/i, pts: 5, critical: true, fix: 'أضف قسم "Skills" أو "المهارات" وضع فيه الأدوات والمهارات المرتبطة بوظيفتك مفصولة بوضوح.' },
     ];
 
@@ -562,13 +651,52 @@ linkedin.com/in/saramansour
         detail: 'تم التعرف على: النبذة المهنية، الخبرات، التعليم، والمهارات بعناوين يفهمها الـ ATS.',
       });
     }
-    if (/\b(certifications?|certificates?|courses?|projects?|languages?)\b|شهادات|دورات|كورسات|مشاريع|اللغات/i.test(text)) {
+    if (/\b(certifications?|certificates?|courses?|projects?|languages?|iti|nti|depi|alx)\b|شهادات|دورات|كورسات|مشاريع|اللغات|منحة|مبادرة/i.test(text)) {
       addFinding({
         severity: 'pass',
         category: 'الأقسام الأساسية',
         location: 'أقسام إضافية',
-        title: 'توجد أقسام معززة (شهادات / مشاريع / لغات)',
-        detail: 'الأقسام الإضافية ترفع قوة ترشيحك في الفرز المبدئي.',
+        title: 'توجد أقسام أو مبادرات معززة (شهادات / مشاريع / منح)',
+        detail: 'وجود الشهادات، المشاريع، أو منح مثل ITI/NTI/DEPI يرفع قوة ملفك في السوق المصري.',
+      });
+    }
+
+    // Egyptian market privacy check: National ID (14 digits) / Religion
+    const natIdMatch = text.match(/\b[23]\d{13}\b/);
+    if (natIdMatch) {
+      const natLine = findLineMatching(/\b[23]\d{13}\b/);
+      addFinding({
+        severity: 'critical',
+        category: 'بيانات التواصل',
+        location: natLine ? `${natLine.section} — السطر ${natLine.num}` : 'البيانات الشخصية',
+        title: 'خطر خصوصية: الرقم القومي مكتوب داخل الـ CV!',
+        detail: 'إرسال رقمك القومي (14 رقم) في السيرة الذاتية خطر أمني وغير مطلوب إطلاقاً في مرحلة التقديم — الشركات تطلبه فقط في مسوغات التعيين بعد القبول.',
+        quote: `${natIdMatch[0].slice(0, 4)}**********`,
+        fix: 'احذف الرقم القومي فوراً من السيرة الذاتية للحفاظ على أمان بياناتك.',
+        impactPts: 4,
+      });
+    }
+    const religionLine = findLineMatching(/\b(religion\s*:|muslim|christian)\b|الديانة\s*:|مسلم|مسيحي/i);
+    if (religionLine) {
+      addFinding({
+        severity: 'warning',
+        category: 'بيانات التواصل',
+        location: `${religionLine.section} — السطر ${religionLine.num}`,
+        title: 'الديانة أو بيانات شخصية حساسة غير مطلوبة في الـ CV',
+        detail: 'الشركات الاحترافية والملتي ناشونال في مصر لا تطلب الديانة أو الحالة الاجتماعية في الـ CV وقد تستبعد الملفات التي تكثر فيها بيانات شخصية غير مهنية.',
+        quote: truncate(religionLine.text, 70),
+        fix: 'احذف الديانة واكتفِ بـ: الاسم، المدينة، الموبايل، الإيميل، وLinkedIn (والموقف من التجنيد للشباب عند الحاجة).',
+        impactPts: 1,
+      });
+    }
+    // Gentle Egyptian military status tip (pass if present, soft info only if absent)
+    if (/تجنيد|الخدمة العسكرية|إعفاء|معاف|مؤجل|أدى الخدمة|military|exempted|postponed|completed service/i.test(text)) {
+      addFinding({
+        severity: 'pass',
+        category: 'الأقسام الأساسية',
+        location: 'معلومات السوق المصري',
+        title: 'الموقف من التجنيد مذكور بوضوح',
+        detail: 'معلومة مفيدة ومطلوبة غالباً لدى الشركات المصرية عند التقديم للذكور.',
       });
     }
     sectionsScore = Math.min(18, sectionsScore);
@@ -709,7 +837,7 @@ linkedin.com/in/saramansour
     let impactScore = 0;
 
     // Measurable achievements
-    const metricMatches = text.match(/\d+\s*(%|٪|\+|x|k|m|egp|usd|\$|جنيه|دولار|موظف|عميل|مشروع|مليون|ألف|ساعة|يوم|شهر|سنة|users|clients|projects|employees|customers|revenue|sales|leads|bugs)/gi) || [];
+    const metricMatches = text.match(/\d+\s*(%|٪|\+|x|k|m|egp|le|l\.e\.|usd|sar|aed|kwd|\$|جنيه|ج\.م|دولار|ريال|درهم|موظف|عميل|مشروع|مليون|ألف|ساعة|يوم|شهر|سنة|صفقة|عقد|فرع|أوردر|اوردر|طلب|مكالمة|تذكرة|مريض|زيارة|تارجت|طالب|users|clients|projects|employees|customers|revenue|sales|leads|bugs|orders|calls|deals|tickets)/gi) || [];
     const totalMetrics = new Set(metricMatches.map((m) => m.toLowerCase().trim())).size;
     const expBulletWithoutMetric = nonEmptyLines.find((l) =>
       (l.section === 'الخبرات العملية' || /^[-•*]\s+/.test(l.text)) &&
@@ -1106,14 +1234,12 @@ linkedin.com/in/saramansour
       tier,
       wordCount,
       pageCount,
-      multiColumnPages,
+      textIntegrity,
       isMostlyArabic,
       languageLabel: isMostlyArabic ? 'عربي' : 'إنجليزي',
       fileName: fileName || 'نص ملصوق',
       userName: userName || '',
       targetRole: targetRole || '',
-      emailFound: emailMatch ? emailMatch[0] : 'غير موجود',
-      phoneFound: phoneMatch ? phoneMatch[0].trim() : 'غير موجود',
       categories,
       keywordData,
       findings,
@@ -1247,7 +1373,18 @@ linkedin.com/in/saramansour
 
   function renderReport(report) {
     state.lastReport = report;
-    state.activeFilter = 'all';
+
+    // Arabic PDF text integrity banner
+    const intBanner = $('textIntegrityBanner');
+    const fixBtn = $('fixReversedBtn');
+    if (report.textIntegrity) {
+      $('integrityTitle').textContent = report.textIntegrity.title;
+      $('integrityDesc').textContent = report.textIntegrity.desc;
+      fixBtn.classList.toggle('hidden', report.textIntegrity.issue !== 'reversed');
+      intBanner.classList.remove('hidden');
+    } else {
+      intBanner.classList.add('hidden');
+    }
 
     $('analyzedFileLabel').textContent = report.fileName === 'نص ملصوق'
       ? 'تقرير فحص النص الملصوق'
@@ -1630,7 +1767,9 @@ linkedin.com/in/saramansour
           } else {
             rawText = $('cvTextInput').value;
           }
-          return analyzeCV({ rawText, fileName, targetRole, jobDescription, userName, pageCount, multiColumnPages });
+          const ctx = { rawText, fileName, targetRole, jobDescription, userName, pageCount, multiColumnPages };
+          state.lastInputContext = ctx;
+          return analyzeCV(ctx);
         })()
       );
       trackEvent('cv_analyzed', 'CV Analyzed');
@@ -1640,16 +1779,33 @@ linkedin.com/in/saramansour
     }
   });
 
+  $('fixReversedBtn').addEventListener('click', () => {
+    const ctx = state.lastInputContext;
+    if (!ctx) return;
+    const fixedCtx = { ...ctx, rawText: reverseArabicRuns(ctx.rawText) };
+    state.lastInputContext = fixedCtx;
+    renderReport(analyzeCV(fixedCtx));
+    showToast('تم عكس الحروف العربية وإعادة الفحص');
+  });
+
+  $('switchToPasteBtn').addEventListener('click', () => {
+    setMode('paste');
+    if (state.lastInputContext?.rawText) {
+      $('cvTextInput').value = state.lastInputContext.rawText;
+    }
+    $('analyzer').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('cvTextInput').focus();
+  });
+
   document.querySelectorAll('.f-tab').forEach((tab) => {
     tab.addEventListener('click', () => {
       if (!state.lastReport) return;
-      state.activeFilter = tab.dataset.filter;
       document.querySelectorAll('.f-tab').forEach((t) => {
         const active = t === tab;
         t.classList.toggle('active', active);
         t.setAttribute('aria-selected', String(active));
       });
-      renderFindings(state.activeFilter);
+      renderFindings(tab.dataset.filter);
     });
   });
 
